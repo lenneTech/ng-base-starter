@@ -7,7 +7,7 @@ The Dockerfile's base image and `engines.node` change. The app's code does not.
 
 - **2026-10-20**, among others **CVE-2026-111497**, an out-of-bounds write in the Brotli decoder ("Node2Shell"),
   listed in CISA's catalogue of exploited vulnerabilities. Fixed in 22.23.4, 24.22.1 and 26.12.1.
-- **2026-11-10/11**, 16 CVEs in the TLS server, HTTP/2 and the client. Fixed in 22.23.5, 24.22.3 and 26.13.1.
+- **2026-11-10/11**, 17 new CVEs in the TLS server, HTTP/2 and the client. Fixed in 22.23.5, 24.22.3 and 26.13.1.
 
 **Where the Brotli flaw is reachable.** Through request bodies on the API: nest-server runs Express 5, whose
 body-parser inflates bodies sent with `Content-Encoding: br` through Node's Brotli decoder before any route or auth runs,
