@@ -11,8 +11,12 @@
 
 ARG APP_DIR=.
 
+# Base image: the version tag is for reading (Docker uses the digest). Node 24.22.3 carries the security releases of
+# 2026-10-20 (CVE-2026-111497, Brotli decoder, exploited in the wild; Node's fetch decodes `br` responses of every
+# server-side request) and 2026-11-10 (TLS server, HTTP/2, HTTP client). Raise tag and digest together, and never
+# below a Node security release.
 # Stage 1: Install dependencies
-FROM node:24-alpine@sha256:a0b9bf06e4e6193cf7a0f58816cc935ff8c2a908f81e6f1a95432d679c54fbfd AS deps
+FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS deps
 WORKDIR /app
 
 # Copy every package.json (+ the workspace files) so pnpm resolves deps in both monorepo
@@ -37,7 +41,7 @@ RUN npm install -g "$(node -p "require('./package.json').packageManager.split('+
 RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # Stage 2: Build
-FROM node:24-alpine@sha256:a0b9bf06e4e6193cf7a0f58816cc935ff8c2a908f81e6f1a95432d679c54fbfd AS builder
+FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS builder
 ARG APP_DIR=.
 WORKDIR /app
 
@@ -56,7 +60,7 @@ RUN cd ${APP_DIR} \
     && NG_OUTPUT_DIR=.output pnpm run build
 
 # Stage 3: Production runner
-FROM node:24-alpine@sha256:a0b9bf06e4e6193cf7a0f58816cc935ff8c2a908f81e6f1a95432d679c54fbfd AS runner
+FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runner
 ARG APP_DIR=.
 WORKDIR /app
 # Pin the listen address: HOST=0.0.0.0 makes the server reachable from outside the container;
