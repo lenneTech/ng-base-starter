@@ -421,9 +421,21 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
     // Wait for 2FA section
     const enableButton = page.getByRole('button', { name: '2FA aktivieren' });
     await enableButton.waitFor({ state: 'visible', timeout: 10000 });
+    const passwordInput = page.locator('input[type="password"]');
+
+    // Enter in the password field, then "Abbrechen": the form comes back without an error. The field still has the
+    // focus when the setup replaces the form, and that blur used to mark it touched again ("Passwort ist erforderlich"
+    // under an empty field). Only a real browser fires that blur, so jsdom specs cannot pin it.
+    await passwordInput.click();
+    await page.keyboard.type(testUser.password, { delay: 5 });
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('img', { name: 'QR-Code für die Authenticator-App' })).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(enableButton).toBeVisible();
+    await expect(passwordInput).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByText('Passwort ist erforderlich')).toHaveCount(0);
 
     // Fill password
-    const passwordInput = page.locator('input[type="password"]');
     await passwordInput.click();
     await page.keyboard.type(testUser.password, { delay: 5 });
 
@@ -443,11 +455,13 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
     expect(secret, 'TOTP secret should be extractable from URI').not.toBeNull();
     totpSecret = secret;
 
-    // Wait for QR code SVG to render
-    await page.locator('.bg-white svg').waitFor({ state: 'visible', timeout: 10000 });
+    // The QR code has a name for screen readers, and its key stands under it as text
+    await expect(page.getByRole('img', { name: 'QR-Code für die Authenticator-App' })).toBeVisible({ timeout: 10000 });
+    const shownKey = ((await page.getByText('Scannen nicht möglich?').locator('code').textContent()) ?? '').replace(/\s+/g, '').toUpperCase();
+    expect(shownKey, 'the key shown as text should be the secret of the QR code').toBe(secret);
 
-    // Generate and enter TOTP code
-    const totpCode = generateTOTP(secret!);
+    // Enrol with the key as shown, as somebody does who cannot scan the QR code
+    const totpCode = generateTOTP(shownKey);
     await fillInput(page, 'input[placeholder="000000"]', totpCode);
     await page.getByRole('button', { name: 'Verifizieren' }).click();
 

@@ -50,6 +50,13 @@
                 <div class="rounded-lg bg-white p-2" role="img" aria-label="QR-Code für die Authenticator-App" [innerHTML]="svg"></div>
               </div>
             }
+            <!-- No break-all on the key: it would split a block of four; no block is longer, so lines wrap at the spaces. -->
+            @if (totpSecret(); as secret) {
+              <p class="text-center text-sm text-muted-foreground">
+                Scannen nicht möglich? Gib diesen Schlüssel in deiner App ein:
+                <code class="mt-1 block font-mono text-base text-foreground select-all">{{ secret }}</code>
+              </p>
+            }
             <form [formRoot]="totpForm" class="space-y-4">
               <lt-form-field for="totp-code" label="Verifizierungscode" [error]="fieldError(totpForm.code)">
                 <input
@@ -73,7 +80,7 @@
 
         @if (auth.is2FAEnabled() && !show2FADisable()) {
           <div class="flex gap-2">
-            <button hlmBtn variant="outline" type="button" (click)="show2FADisable.set(true)">2FA deaktivieren</button>
+            <button hlmBtn variant="outline" type="button" (click)="openDisable2FA()">2FA deaktivieren</button>
             <button hlmBtn variant="outline" type="button" (click)="openBackupCodes()">Backup-Codes anzeigen</button>
           </div>
         }

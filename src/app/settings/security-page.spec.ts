@@ -14,13 +14,17 @@
  * The provider-only case cannot run against a real API in E2E: nobody can sign in there without a real provider round
  * trip. The page with both factors on is walked by `tests/e2e/auth-comprehensive.spec.ts`.
  *
+ * It also pins that the 2FA setup works without scanning: the QR code has a name for screen readers, and the key stands
+ * under it as text (`two-factor-setup.ts`), for whoever cannot scan it. Step 4 of `tests/e2e/auth-lifecycle.spec.ts`
+ * checks the same against a real API.
+ *
  * HOW
  *
  * `LtAuthService` is a fake with a `features` signal and a recording `passkey.list`; the overlay, toast and error
  * translation are fakes. The real template renders with the real ng-base UI.
  */
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { LtErrorTranslationService, LtToastService } from '@lenne.tech/ng-base';
 import { LtAuthService } from '@lenne.tech/ng-base/auth';
 import { LtOverlayService } from '@lenne.tech/ng-base/ui';
@@ -29,8 +33,20 @@ import { SecurityPage } from './security-page';
 
 const USER = { email: 'max@example.com', emailVerified: true, id: 'u1', name: 'Max' };
 
-async function renderPage(features: Record<string, unknown>) {
+/** The shape of Better Auth's `totpURI`, with the key the 2FA tests read back. */
+const TOTP_URI = 'otpauth://totp/Starter:max%40example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Starter';
+
+async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
+  for (let round = 0; round < 3; round++) {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  }
+}
+
+async function renderPage(features: Record<string, unknown>, enableAnswer: unknown = { data: null, error: null }, { twoFactorEnabled = false } = {}) {
   const list = vi.fn(async () => ({ data: [], error: null }));
+  const enable = vi.fn(async () => enableAnswer);
+  const verifyTotp = vi.fn(async () => ({ data: { status: true }, error: null }));
   TestBed.configureTestingModule({
     providers: [
       {
@@ -38,33 +54,65 @@ async function renderPage(features: Record<string, unknown>) {
         useValue: {
           features: signal(features),
           fetchFeatures: vi.fn(async () => features),
-          is2FAEnabled: signal(false),
+          is2FAEnabled: signal(twoFactorEnabled),
           passkey: { delete: vi.fn(), list },
           registerPasskey: vi.fn(),
           setUser: vi.fn(),
-          twoFactor: { disable: vi.fn(), enable: vi.fn(), verifyTotp: vi.fn() },
+          twoFactor: { disable: vi.fn(), enable, verifyTotp },
           user: signal(USER),
         },
       },
       { provide: LtErrorTranslationService, useValue: { translateError: (message: string) => message } },
-      { provide: LtOverlayService, useValue: { open: vi.fn() } },
+      // The backup-codes dialog after a verification closes at once.
+      { provide: LtOverlayService, useValue: { open: vi.fn(() => ({ closed: Promise.resolve(undefined) })) } },
       { provide: LtToastService, useValue: { show: vi.fn(() => true) } },
     ],
   });
   const fixture = TestBed.createComponent(SecurityPage);
-  for (let round = 0; round < 3; round++) {
-    await new Promise((resolve) => setTimeout(resolve));
-    await fixture.whenStable();
-  }
+  await settle(fixture);
   const root = fixture.nativeElement as HTMLElement;
   const text = (): string => root.textContent?.replace(/\s+/g, ' ') ?? '';
   return {
+    /** Clicks the button with this label. */
+    click: async (label: string) => {
+      const button = [...root.querySelectorAll<HTMLButtonElement>('button')].find((candidate) => candidate.textContent?.trim() === label);
+      if (!button) {
+        throw new Error(`button "${label}" missing`);
+      }
+      button.click();
+      await settle(fixture);
+    },
+    enable,
+    /** Confirms the password and submits "2FA aktivieren". */
+    enableTwoFactor: async (password: string) => {
+      const input = root.querySelector<HTMLInputElement>('input#enable-2fa-password');
+      if (!input) {
+        throw new Error('password input missing');
+      }
+      input.value = password;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle(fixture);
+      root.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+      await settle(fixture);
+    },
+    /** Types into the input with this id. */
+    fill: async (id: string, value: string) => {
+      const input = root.querySelector<HTMLInputElement>(`input#${id}`);
+      if (!input) {
+        throw new Error(`input #${id} missing`);
+      }
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle(fixture);
+    },
     /** The section headings, in order. */
     headings: () => [...root.querySelectorAll('h2')].map((heading) => heading.textContent?.trim()),
     /** The text of the hint above the sections, or null without one. */
     hint: () => root.querySelector('lt-notice')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
     list,
+    root,
     text,
+    verifyTotp,
   };
 }
 
@@ -117,5 +165,79 @@ describe('SecurityPage: the sections follow /iam/features', () => {
 
     expect(page.headings()).toEqual(['Kontoinformationen']);
     expect(page.hint()).toContain('Zwei-Faktor-Authentifizierung und Passkeys sind für diese Anwendung nicht eingerichtet.');
+  });
+});
+
+describe('SecurityPage: the 2FA setup works without scanning the QR code', () => {
+  const enabled = { data: { backupCodes: ['abc-123'], method: 'totp', totpURI: TOTP_URI }, error: null };
+
+  it('names the QR code for screen readers and shows its key as text', async () => {
+    const page = await renderPage({ twoFactor: true }, enabled);
+    expect(page.root.querySelector('code')).toBeNull();
+
+    await page.enableTwoFactor('Passwort123!');
+
+    expect(page.enable).toHaveBeenCalledWith({ password: 'Passwort123!' });
+    // By its name: every `ng-icon` on the page carries `role="img"` as well.
+    const qr = page.root.querySelector('[aria-label="QR-Code für die Authenticator-App"]');
+    expect(qr?.getAttribute('role')).toBe('img');
+    expect(qr?.querySelector('svg')).not.toBeNull();
+    expect(page.text()).toContain('Scannen nicht möglich?');
+    expect(page.root.querySelector('code')?.textContent?.trim()).toBe('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP');
+  });
+
+  it('takes the key away with the QR code when the setup is cancelled', async () => {
+    const page = await renderPage({ twoFactor: true }, enabled);
+    await page.enableTwoFactor('Passwort123!');
+    expect(page.root.querySelector('code')).not.toBeNull();
+
+    await page.click('Abbrechen');
+
+    expect(page.root.querySelector('[aria-label="QR-Code für die Authenticator-App"]')).toBeNull();
+    expect(page.root.querySelector('code')).toBeNull();
+    expect(page.text()).not.toContain('Scannen nicht möglich?');
+  });
+
+  it('brings the password form back empty and without an error after cancelling', async () => {
+    // The submit marks the field touched; clearing only its value brought the form back with "Passwort ist erforderlich"
+    // under an empty field nobody had typed into yet.
+    const page = await renderPage({ twoFactor: true }, enabled);
+    await page.enableTwoFactor('Passwort123!');
+
+    await page.click('Abbrechen');
+
+    expect(page.root.querySelector<HTMLInputElement>('input#enable-2fa-password')?.value).toBe('');
+    expect(page.text()).not.toContain('Passwort ist erforderlich');
+  });
+
+  it('shows the code field without an error when the setup opens again after a verification', async () => {
+    // Submitting "Verifizieren" marks the code field touched; emptying only its value brought the next setup (after
+    // switching 2FA off again in the same visit) up with "Code ist erforderlich" under a field nobody had typed into.
+    const page = await renderPage({ twoFactor: true }, enabled);
+    await page.enableTwoFactor('Passwort123!');
+    await page.fill('totp-code', '123456');
+    await page.click('Verifizieren');
+    expect(page.verifyTotp).toHaveBeenCalledWith({ code: '123456' });
+
+    // The fake keeps `is2FAEnabled` false, so the enable form is back as it is after "2FA deaktivieren".
+    await page.enableTwoFactor('Passwort123!');
+
+    expect(page.root.querySelector<HTMLInputElement>('input#totp-code')?.value).toBe('');
+    expect(page.text()).not.toContain('Code ist erforderlich');
+  });
+});
+
+describe('SecurityPage: the form to switch 2FA off', () => {
+  it('opens without the error of an earlier attempt that was cancelled', async () => {
+    const page = await renderPage({ twoFactor: true }, undefined, { twoFactorEnabled: true });
+    await page.click('2FA deaktivieren');
+    await page.click('2FA deaktivieren');
+    expect(page.text()).toContain('Passwort ist erforderlich');
+
+    await page.click('Abbrechen');
+    await page.click('2FA deaktivieren');
+
+    expect(page.root.querySelector<HTMLInputElement>('input#disable-2fa-password')?.value).toBe('');
+    expect(page.text()).not.toContain('Passwort ist erforderlich');
   });
 });

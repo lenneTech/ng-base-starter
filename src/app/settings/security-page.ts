@@ -13,6 +13,7 @@ import { errorText } from '../shared/error-text';
 import { fieldError } from '../shared/field-error';
 import { BackupCodesDialog } from './backup-codes-dialog';
 import { confirmPasswordSchema, type PasswordModel, totpCodeSchema, type TotpCodeModel } from './security-schemas';
+import { totpSecretOf } from './two-factor-setup';
 
 /**
  * `/app/settings/security`: two-factor authentication (enable with password → QR code → code → backup codes, disable,
@@ -45,6 +46,8 @@ export class SecurityPage {
   protected readonly show2FADisable = signal(false);
   /** The QR code of the TOTP URI as SVG (password managers read SVG more reliably than a raster image). */
   protected readonly qrCodeSvg = signal<SafeHtml | null>(null);
+  /** The key of the QR code as text, for whoever cannot scan it (`two-factor-setup.ts`). */
+  protected readonly totpSecret = signal('');
   private readonly backupCodes = signal<string[]>([]);
 
   /** Two-factor authentication, unless the API reports it off. */
@@ -123,8 +126,11 @@ export class SecurityPage {
       // Generated locally from the TOTP URI by the `qrcode` package; no foreign markup reaches the DOM.
       const svg = await QRCode.toString(data.totpURI, { errorCorrectionLevel: 'M', margin: 2, type: 'svg', width: 200 });
       this.qrCodeSvg.set(this.sanitizer.bypassSecurityTrustHtml(svg));
+      this.totpSecret.set(totpSecretOf(data.totpURI));
+      // The code field appears clean: the last "Verifizieren" (before 2FA was switched off again) left it touched.
+      this.totpForm().reset({ code: '' });
       this.showTotpSetup.set(true);
-      this.enableModel.set({ password: '' });
+      this.enableForm().reset({ password: '' });
     } catch {
       this.toast.show({ color: 'error', description: '2FA konnte gerade nicht aktiviert werden. Bitte versuche es später erneut.', title: 'Fehler' });
     } finally {
@@ -172,7 +178,7 @@ export class SecurityPage {
       }
       this.toast.show({ color: 'success', description: '2FA wurde deaktiviert', title: 'Erfolg' });
       this.show2FADisable.set(false);
-      this.disableModel.set({ password: '' });
+      this.disableForm().reset({ password: '' });
     } catch {
       this.toast.show({ color: 'error', description: '2FA konnte gerade nicht deaktiviert werden. Bitte versuche es später erneut.', title: 'Fehler' });
     } finally {
@@ -181,10 +187,23 @@ export class SecurityPage {
     return undefined;
   }
 
+  /**
+   * Ends the setup, after "Abbrechen" or a verification. The password form comes back clean: its submit marked the field
+   * touched, and a submit with Enter leaves the focus in the field, so its blur when the setup replaced the form marked it
+   * touched again after the reset in `enable2FA()`. Every form here is therefore reset when it appears, not when it goes.
+   */
   protected resetTotpSetup(): void {
+    this.enableForm().reset({ password: '' });
     this.showTotpSetup.set(false);
-    this.totpModel.set({ code: '' });
+    this.totpForm().reset({ code: '' });
     this.qrCodeSvg.set(null);
+    this.totpSecret.set('');
+  }
+
+  /** Opens the form to switch 2FA off, without the value or the error of an earlier attempt that was cancelled. */
+  protected openDisable2FA(): void {
+    this.disableForm().reset({ password: '' });
+    this.show2FADisable.set(true);
   }
 
   protected async openBackupCodes(codes: string[] = []): Promise<void> {
