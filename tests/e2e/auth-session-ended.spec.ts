@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Page, Request } from '@playwright/test';
 import { fillInput, generateTestUser, gotoAndWaitForHydration, waitForHydration, waitForURLAndHydration } from '@lenne.tech/ng-base/testing';
 
 import { API_BASE, DEFAULT_FEATURES, FRONTEND_BASE, parseFeatures, resetTestData, type Features } from './helpers/auth-backend';
@@ -38,6 +38,38 @@ async function authStateUser(context: BrowserContext): Promise<null | { email?: 
   }
 }
 
+/**
+ * Counts the page's requests to the API (direct or through the app's `/api` and `/iam` proxy) that are still on their
+ * way. `settled()` resolves once none was in flight for half a second.
+ *
+ * `DefaultLayout` checks the session and loads its data right after the first render (`validateSession()`, the JWT
+ * prefetch, the AI status). A sign-out that overtakes one of those requests lets the app sign the visitor out on its
+ * answer, before the reload this test is about, and the auth-state check after the sign-out failed at random in the
+ * full suite (seen 2026-11-30, 1 of 3 cookie runs; the spec alone passed 8 of 8). `networkidle` does not cover it: it
+ * fires once per navigation and can be reached before those requests start.
+ */
+function trackApiRequests(page: Page): { settled: () => Promise<void> } {
+  const pending = new Set<Request>();
+  let changedAt = Date.now();
+  const isApi = (url: string): boolean => url.startsWith(API_BASE) || url.startsWith(`${FRONTEND_BASE}/api/`) || url.startsWith(`${FRONTEND_BASE}/iam/`);
+  const done = (request: Request): void => {
+    if (pending.delete(request)) {
+      changedAt = Date.now();
+    }
+  };
+  page.on('request', (request) => {
+    if (isApi(request.url())) {
+      pending.add(request);
+      changedAt = Date.now();
+    }
+  });
+  page.on('requestfinished', done);
+  page.on('requestfailed', done);
+  return {
+    settled: () => expect.poll(() => pending.size === 0 && Date.now() - changedAt >= 500, { message: 'the page still has API requests on their way', timeout: 10_000 }).toBe(true),
+  };
+}
+
 let features: Features = { ...DEFAULT_FEATURES };
 
 test.beforeAll(async ({ request }) => {
@@ -60,8 +92,11 @@ test.describe('A session the API ended', () => {
 
     await resetTestData(user.email);
     await registerUser(page, user, features);
+    const apiRequests = trackApiRequests(page);
     await gotoAndWaitForHydration(page, '/app');
     await expect(page.getByRole('button', { name: 'Abmelden' }).first()).toBeVisible();
+    // The app's own session check after the first render has to be answered before the API ends the session.
+    await apiRequests.settled();
     expect((await authStateUser(page.context()))?.email).toBe(user.email);
 
     await test.step('the API ends the session; the browser keeps its cookies', async () => {
