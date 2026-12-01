@@ -45,8 +45,9 @@ onlyBuiltDependencies:
 # @angular/build 22.3.0 > @oxc-parser/binding-wasm32-wasi 0.158.0 (the WASM fallback of the oxc parser,
 # an optional dependency that only loads where no native binding exists) pins @emnapi/core and
 # @emnapi/runtime EXACTLY at 2.0.0-alpha.6, while its own @napi-rs/wasm-runtime 1.2.7 (newest) declares
-# `^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3`. Read 2026-11-06; re-read 2026-11-20 with @angular/build
-# 22.3.0, and `pnpm peers check` still fails without the rule. The rule accepts exactly that version for
+# `^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3`. Read 2026-11-06; re-read 2026-11-20 and 2026-11-30 with
+# @angular/build 22.3.0 and wasm-runtime 1.2.7 (still newest): a fresh resolve without the rule fails
+# `pnpm peers check` on both @emnapi packages. The rule accepts exactly that version for
 # exactly that consumer; it changes nothing that installs. Drop it once oxc-parser's binding and
 # wasm-runtime agree again (pnpm peers check passes without it).
 peerDependencyRules:
