@@ -96,3 +96,12 @@ overrides:
   # (every prose class, size, gray scale, invert, element modifier) byte-identical under 6.1.5 and 6.1.6
   # (102,514 bytes, one SHA-256).
   'postcss-selector-parser@<6.1.5': 6.1.6
+  # cross-spawn, command injection on Windows when spawning batch files (GHSA-ghv9-86vm-4v8m, critical,
+  # published 2026-12-01, patched 7.1.0 in the 7.x line). Transitive via @hey-api/openapi-ts 0.99.0 >
+  # @hey-api/shared 0.5.0 (both newest), which pins it EXACTLY at 7.0.6; every other consumer (cross-env,
+  # eslint) already resolves 7.1.2, hence the key scoped to @hey-api/shared. Same major on purpose:
+  # @hey-api/shared imports only `sync` (the formatter run after `generate-types`), and 7.1.2 exports it
+  # unchanged. Measured 2026-12-01: `generate-types` against nest-server-starter 12.12.0 wrote a
+  # byte-identical `src/api-client` under 7.0.6 and 7.1.2. Same entry as the nuxt-base-template. Drop once
+  # @hey-api/shared requests >=7.1.0 itself.
+  '@hey-api/shared>cross-spawn@<7.1.0': 7.1.2
