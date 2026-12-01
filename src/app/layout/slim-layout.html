@@ -6,7 +6,12 @@
   >
     Zum Inhalt springen
   </a>
-  <main #main id="main-content" tabindex="-1" class="flex min-h-screen items-center justify-center px-4 py-8 outline-none">
+  <!--
+    `[&>*:not(router-outlet)]:contents`: the routed page's host element generates no box, so the page's root
+    (`w-full max-w-md`, as in the Nuxt template's slim.vue) is the flex item. As the flex item, the host shrank to its
+    content and the auth cards with it (280 px instead of 448 px, tests/e2e/auth-card-width.spec.ts).
+  -->
+  <main #main id="main-content" tabindex="-1" class="flex min-h-screen items-center justify-center px-4 py-8 outline-none [&>*:not(router-outlet)]:contents">
     <router-outlet />
   </main>
 </div>
