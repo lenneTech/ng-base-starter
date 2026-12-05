@@ -4,9 +4,7 @@
     <h3 id="ai-placeholder-hint-title" class="font-semibold">Verfügbare Platzhalter</h3>
   </div>
   <div hlmCardContent>
-    <p class="mb-3 text-xs text-muted-foreground">
-      Tokens wie <code>{{ exampleToken }}</code> werden zur Laufzeit ersetzt. Klick auf einen Eintrag kopiert ihn.
-    </p>
+    <p class="mb-3 text-xs text-muted-foreground">Tokens wie <code>{{ exampleToken }}</code> werden zur Laufzeit ersetzt. Klick auf einen Eintrag kopiert ihn.</p>
     @if (placeholders.loading()) {
       <div class="py-4 text-center text-muted-foreground" role="status">
         <ng-icon name="lucideLoaderCircle" size="1.25rem" class="animate-spin" aria-label="Lädt" />

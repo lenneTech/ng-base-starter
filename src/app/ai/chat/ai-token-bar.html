@@ -39,9 +39,7 @@
         </div>
         <div class="flex items-baseline justify-between gap-3">
           <dt class="text-muted-foreground">Verbraucht (kumulativ)</dt>
-          <dd class="font-medium tabular-nums">
-            {{ formatTokens(figures().used) }} <span class="text-muted-foreground">({{ usedPercentText() }}%)</span>
-          </dd>
+          <dd class="font-medium tabular-nums">{{ formatTokens(figures().used) }} <span class="text-muted-foreground">({{ usedPercentText() }}%)</span></dd>
         </div>
         <div class="flex items-baseline justify-between gap-3">
           <dt class="text-muted-foreground">Übrig</dt>

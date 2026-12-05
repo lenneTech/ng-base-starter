@@ -102,6 +102,11 @@ overrides:
   # eslint) already resolves 7.1.2, hence the key scoped to @hey-api/shared. Same major on purpose:
   # @hey-api/shared imports only `sync` (the formatter run after `generate-types`), and 7.1.2 exports it
   # unchanged. Measured 2026-12-01: `generate-types` against nest-server-starter 12.12.0 wrote a
-  # byte-identical `src/api-client` under 7.0.6 and 7.1.2. Same entry as the nuxt-base-template. Drop once
-  # @hey-api/shared requests >=7.1.0 itself.
-  '@hey-api/shared>cross-spawn@<7.1.0': 7.1.2
+  # byte-identical `src/api-client` under 7.0.6 and 7.1.2. Same entry as the nuxt-base-template.
+  # Key re-derived `<7.1.0` -> `<7.1.1` on 2026-12-05 (target unchanged), as in the nuxt-base-template: two
+  # more advisories on the same Windows quoting were published on 2026-12-04, GHSA-m6qr-m48x-3xhh (high,
+  # >=7.0.4 <7.1.0) and GHSA-w3gc-668g-rf8f (high, >=7.0.0 <7.1.1, first patched 7.1.1). 7.1.2 is outside all
+  # three. The old key would have gone inert for a @hey-api/shared that requests 7.1.0, which GHSA-w3gc still
+  # covers. Drop once @hey-api/shared requests >=7.1.1 itself; the `@<7.1.1` on the child makes the entry inert
+  # then, and `check-overrides.mjs` reports it.
+  '@hey-api/shared>cross-spawn@<7.1.1': 7.1.2
