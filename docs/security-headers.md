@@ -104,7 +104,7 @@ Plausible loads from and reports to its own origin. bug.lt is bundled (screensho
 loaded `modern-screenshot`) and posts to this server (`/_bug-lt/report`), which talks to Linear.
 
 The API side of a fullstack project is separate and has its own answer — see
-`projects/api/src/main.ts` in projects that already ship one (svl, volksbank/imo hand-roll
+`projects/api/src/main.ts` in projects that already ship one (some customer projects hand-roll
 the equivalent set there, including a nonce-based CSP for Swagger UI).
 
 ## Changing them

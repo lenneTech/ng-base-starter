@@ -50,7 +50,7 @@ describe('isStarterRemote', () => {
 
   it.each([
     '',
-    'https://gitlab.lenne.tech/customer/app.git',
+    'https://gitlab.example.com/customer/app.git',
     'https://github.com/lenneTech/ng-base-starter-fork.git',
     'https://github.com/someone/ng-base-starter.git',
     'https://github.com/lenneTech/lt-monorepo.git',
