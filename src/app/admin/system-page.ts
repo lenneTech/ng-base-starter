@@ -14,8 +14,13 @@ interface ApiMeta {
   version: string;
 }
 
-/** `GET /api/build-identity` of this app's own server (src/server.ts). */
+/**
+ * `GET /api/build-identity` of this app's own server (src/server.ts, `ltBuildIdentity()` of ng-base). With a build
+ * number (`APP_VERSION_BUILD`, the CI pipeline counter) `version` already reads `<Major>.<Minor>.<Build>`; `build` is
+ * `''` without one. ng-base before 22.2.1 sends no `build`.
+ */
 interface BuildIdentity {
+  build?: string;
   commit: string;
   version: string;
 }

@@ -105,11 +105,13 @@ only when the provider reports the address as verified: GitHub does, Microsoft E
 ## Deploy
 
 ```bash
-docker build --build-arg APP_VERSION_COMMIT=$(git rev-parse HEAD) -t app .
+docker build --build-arg APP_VERSION_COMMIT=$(git rev-parse HEAD) --build-arg APP_VERSION_BUILD=$CI_PIPELINE_IID -t app .
 docker run -p 3001:3000 -e NG_PUBLIC_SITE_URL=… -e NG_PUBLIC_API_URL=… app
 ```
 
-The image is non-root, listens on 3000 and has a health check on `/`.
+The image is non-root, listens on 3000 and has a health check on `/`. `APP_VERSION_COMMIT` is the build identity
+`/app/admin/system` compares with the API; `APP_VERSION_BUILD` (optional, the CI pipeline counter) makes the version
+read `<Major>.<Minor>.<Build>` there.
 
 ## Versioning
 

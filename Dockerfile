@@ -2,9 +2,9 @@
 #
 # Monorepo (build context = monorepo root):
 #   docker build -f projects/app/Dockerfile --build-arg APP_DIR=projects/app \
-#     --build-arg APP_VERSION_COMMIT=$CI_COMMIT_SHA .
+#     --build-arg APP_VERSION_COMMIT=$CI_COMMIT_SHA --build-arg APP_VERSION_BUILD=$CI_PIPELINE_IID .
 # Standalone (build context = the app repo root, APP_DIR defaults to .):
-#   docker build --build-arg APP_VERSION_COMMIT=$CI_COMMIT_SHA .
+#   docker build --build-arg APP_VERSION_COMMIT=$CI_COMMIT_SHA --build-arg APP_VERSION_BUILD=$CI_PIPELINE_IID .
 #
 # Nothing is baked into the bundle: every NG_* value (API URL, site URL, stage, analytics host)
 # is read by the server at request time, so one image promotes unchanged across stages.
@@ -82,6 +82,14 @@ COPY --from=builder --chown=nodejs:nodejs /app/${APP_DIR}/.output ./.output
 ARG APP_VERSION_COMMIT=unknown
 ENV NG_PUBLIC_APP_COMMIT=$APP_VERSION_COMMIT \
     APP_VERSION_COMMIT=$APP_VERSION_COMMIT
+# Build number for people: the CI pipeline counter (the cluster deploy pipeline passes it; with
+# docker compose, the app service's build args need APP_VERSION_BUILD). /api/build-identity and
+# /app/admin/system then show the version as <Major>.<Minor>.<Build>; the commit above stays what
+# is compared. Runtime-injected and platform-proof like the commit; empty for a local build, which
+# keeps the package.json version.
+ARG APP_VERSION_BUILD=
+ENV NG_PUBLIC_APP_BUILD=$APP_VERSION_BUILD \
+    APP_VERSION_BUILD=$APP_VERSION_BUILD
 
 USER nodejs
 EXPOSE 3000
