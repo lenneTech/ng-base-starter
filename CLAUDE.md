@@ -76,10 +76,12 @@ rules and the backend contract are the same.
 The app consumes `@lenne.tech/ng-base` in one of two modes. Detect it:
 
 - **vendor mode** if `src/core/VENDOR.md` exists: ng-base's library tree is copied into `src/core/` as project code
-  (no npm dependency), every `ng-package.json` included. `tsconfig.json` gets one `paths` entry per entry point, each
-  pointing at that entry's `lib.entryFile` (`@lenne.tech/ng-base` → `src/core/src/public-api.ts`,
-  `@lenne.tech/ng-base/auth/provide` → `src/core/auth/provide/src/public-api.ts`), so imports look the same in both
-  modes. Read framework code from `src/core/`.
+  (no npm dependency). From ng-base 22.2.0 its entry points are listed in `src/core/ng-base.exports.json` (the
+  library's `package.json#exports`, verbatim; keep the file, a sync derives the mapping from it). A core vendored from
+  22.0.x or 22.1.x has one `ng-package.json` per entry point instead, until its next sync. `tsconfig.json` gets one
+  `paths` entry per entry point, each pointing at that entry's source (`@lenne.tech/ng-base` →
+  `src/core/src/public-api.ts`, `@lenne.tech/ng-base/auth/provide` → `src/core/auth/provide/src/public-api.ts`), so
+  imports look the same in both modes. Read framework code from `src/core/`.
 - **npm mode** otherwise: the framework is the `@lenne.tech/ng-base` dependency (pinned in `dependencies`).
 
 In vendor mode, `src/core/` mirrors upstream. Edit it **only** for changes useful to every consumer, and record them
