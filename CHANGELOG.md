@@ -3,6 +3,46 @@
 All notable changes to this project are documented in this file. The 14.x line (Angular 14, `@nguniversal`, Bootstrap) ends
 with version 14.34.0 at commit `7b85967` (last tag `v14.0.1`); its history stays in Git.
 
+## [22.2.0](https://github.com/lenneTech/ng-base-starter/compare/v22.1.5...v22.2.0) (2026-12-05)
+
+### Highlights for adopters
+
+- **`@lenne.tech/ng-base` 22.2.0 (MINOR): raise `@spartan-ng/brain` to 1.11.2.** ng-base regenerated its helm layer from the Spartan 1.11.2 templates, and its peer floor is now `@spartan-ng/brain >=1.11.2`; below that, pnpm's peer check fails. In npm mode a project needs `"@lenne.tech/ng-base": "22.2.0"`, `"@spartan-ng/brain": "1.11.2"` and `pnpm install`. `clsx` and `tailwind-merge` can leave the app's dependencies unless its own code imports them (ng-base now merges classes with `cn`); the starter dropped both. Vendor mode needs lt CLI 1.61.3 and lt-dev 8.42.3 before the core sync; the vendored core then lists its entry points in `src/core/ng-base.exports.json` instead of `ng-package.json` files (CLAUDE.md and AGENTS.md say so now). ng-base's [migration guide](https://github.com/lenneTech/ng-base/blob/main/migration-guides/22.1.x-to-22.2.0.md) has the steps. Measured here: 32 screenshots of 22.1.5 against 22.2.0 (every page, a dialog with a checkbox, a dropdown, a tooltip) are pixel-identical except the auth cards, whose content sits 1 px higher.
+- **"Abmelden" stays a sign-out when a session check answers late.** With ng-base up to 22.1.5, a `GET /iam/get-session` answered before the sign-out and delivered after it wrote name and e-mail back into the client-readable auth-state cookie, and the next full load of `/auth/login` went on to `/app`. ng-base 22.2.0 drops such answers. The new `tests/e2e/auth-sign-out-race.spec.ts` forces that order: red with 22.1.5, green with 22.2.0, in cookie and JWT mode.
+- **The 2FA setup shows its key as text**, below the QR code, for anyone who cannot scan it, and its forms come back clean after "Abbrechen", as in the Nuxt template. Guide: [22.2.0-two-factor-setup-key.md](migration-guides/22.2.0-two-factor-setup-key.md).
+- **A redirect to an unknown page stays a redirect.** A signed-in visitor on `/auth/login?redirect=/app/<unknown>` got the browser's empty error page, because the 404 page set its status on the redirect too. Guide: [22.2.0-not-found-after-redirect.md](migration-guides/22.2.0-not-found-after-redirect.md).
+- **The auth cards take their intended width** (416 px on a desktop instead of 224–280 px). Guide: [22.2.0-auth-card-width.md](migration-guides/22.2.0-auth-card-width.md).
+- **Security:** the image runs on Node 24.22.3 for the October and November Node security releases, `engines.node` is `^22.23.5 || ^24.22.3 || >=26.13.1` ([22.2.0-node-security-image.md](migration-guides/22.2.0-node-security-image.md)); cross-spawn is overridden for `@hey-api/shared` up to 7.1.1 (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f; [22.2.0-cross-spawn-override.md](migration-guides/22.2.0-cross-spawn-override.md)); minimatch 11.0.10 for GHSA-3924-r96c-gp9w (low, eslint tooling only).
+- **Dependencies:** better-auth and `@better-auth/passkey` 1.7.29 (in step with nest-server-starter), Angular 22.3.2, ng-icons 36.2.0, vitest 5.1.2, eslint 10.16.0, oxlint 1.96.0, oxfmt 0.81.0 (reformats four templates). Held on purpose: Playwright 1.65.1 (lt-monorepo's CI image is pinned to it), TypeScript 6.0.3 (Angular 22.3 requires `>=6.0 <6.1`).
+- **E2E:** the ended-session check no longer fails at random ([22.2.0-session-ended-e2e-race.md](migration-guides/22.2.0-session-ended-e2e-race.md)).
+
+### Features
+
+- **settings:** the 2FA setup shows its key as text and its forms come back clean, as in the Nuxt template ([89fa98b](https://github.com/lenneTech/ng-base-starter/commit/89fa98b6400252f7a9de72de53f99f6e24f8a432))
+
+### Bug Fixes
+
+- **layout:** the auth cards take their intended width ([c22456f](https://github.com/lenneTech/ng-base-starter/commit/c22456f247885f913028cb65301eadc502b88d25))
+- **error:** a redirect to an unknown page stays a redirect, and the page answers 404 ([85845e3](https://github.com/lenneTech/ng-base-starter/commit/85845e31041625378ad978a1aa31565d3043337e))
+- **docker:** run on Node 24.22.3 for the October and November Node security releases ([70b5b69](https://github.com/lenneTech/ng-base-starter/commit/70b5b69d713871ff2ac9d33cac5d4f3cfeb6a829))
+- **deps:** override cross-spawn for @hey-api/shared (GHSA-ghv9-86vm-4v8m) ([c817514](https://github.com/lenneTech/ng-base-starter/commit/c8175141653bff6b554e4d38ddbc678d43dabd55))
+
+### Documentation
+
+- **agents:** a vendored core lists its entry points in ng-base.exports.json from ng-base 22.2.0 ([613ea55](https://github.com/lenneTech/ng-base-starter/commit/613ea55d938aed991d3cef078377c3eb1fb7a472))
+- **migration-guides:** the November Node release has 17 new CVEs ([2ef162a](https://github.com/lenneTech/ng-base-starter/commit/2ef162a52d37d1d3b07fb142c0b2a234b59e7f45))
+
+### Tests
+
+- **e2e:** "Abmelden" during a late session check does not sign the visitor back in ([19a5559](https://github.com/lenneTech/ng-base-starter/commit/19a5559fdf550169eb82b078ac92f0535ae6d544))
+- **e2e:** the ended-session check waits for the page's API requests before the API ends the session ([16d7caf](https://github.com/lenneTech/ng-base-starter/commit/16d7caf260d8661470c26bde1bcb3bd7525d074e))
+
+### Build System
+
+- **deps:** pin @lenne.tech/ng-base 22.2.0 and Spartan brain 1.11.2, Angular 22.3.2 ([8f01aa8](https://github.com/lenneTech/ng-base-starter/commit/8f01aa8621b5f12a930ad43a9dfbf17b15b88312))
+- **deps:** better-auth and @better-auth/passkey 1.7.29, in step with nest-server-starter ([758fd40](https://github.com/lenneTech/ng-base-starter/commit/758fd409f16e3bcc8c849511ec44c272927cbc7a))
+- **deps:** Spartan brain 1.11.0, vitest 5.1.2, eslint 10.16.0 and tooling ([8a69753](https://github.com/lenneTech/ng-base-starter/commit/8a69753eadea9d39398f1d2807237819127e8909))
+
 ### [22.1.5](https://github.com/lenneTech/ng-base-starter/compare/v22.1.4...v22.1.5) (2026-11-26)
 
 ### Highlights for adopters
