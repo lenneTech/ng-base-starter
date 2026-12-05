@@ -3,6 +3,25 @@
 All notable changes to this project are documented in this file. The 14.x line (Angular 14, `@nguniversal`, Bootstrap) ends
 with version 14.34.0 at commit `7b85967` (last tag `v14.0.1`); its history stays in Git.
 
+### [22.2.1](https://github.com/lenneTech/ng-base-starter/compare/v22.2.0...v22.2.1) (2026-12-05)
+
+### Highlights for adopters
+
+- **The version reads `<Major>.<Minor>.<Build>` with a CI build number** (`@lenne.tech/ng-base` 22.2.1, as in the Nuxt template). The image takes the CI pipeline counter as the runner-stage build arg `APP_VERSION_BUILD`; `GET /api/build-identity` then answers `{ build, commit, version }`, and `/app/admin/system` shows e.g. `22.2.1875` for the app. Major.Minor come from `package.json`, the commit stays the drift detector, and without a build number the `package.json` version is shown as before. The cluster deploy pipeline passes the arg; a docker compose setup needs it among the app service's build args. Guide: [22.2.1-build-number.md](migration-guides/22.2.1-build-number.md).
+- **`@lenne.tech/ng-base` 22.2.1** and a lockfile refresh within the existing ranges (babel 8.1.5, jose 6.2.19, tldts 7.6.4 and others). Held on purpose: Playwright 1.65.1 (lt-monorepo's CI image is pinned to it), TypeScript 6.0.3 (Angular 22.3 requires `>=6.0 <6.1`).
+
+### Features
+
+- **system:** the version reads `<Major>.<Minor>.<Build>` with a CI build number, as in the Nuxt template ([020c2cb](https://github.com/lenneTech/ng-base-starter/commit/020c2cbe990d141e98f51c9261cdf43cce9ef68e))
+
+### Documentation
+
+- neutral wording where the header docs and a test named internal projects and hosts ([a8ff660](https://github.com/lenneTech/ng-base-starter/commit/a8ff660adf384529b36885927feaf45a04ffae48))
+
+### Build System
+
+- **deps:** pin @lenne.tech/ng-base 22.2.1 ([ab971d2](https://github.com/lenneTech/ng-base-starter/commit/ab971d2b4a43a0e2d027480d781d389d77986eb6))
+
 ## [22.2.0](https://github.com/lenneTech/ng-base-starter/compare/v22.1.5...v22.2.0) (2026-12-05)
 
 ### Highlights for adopters
