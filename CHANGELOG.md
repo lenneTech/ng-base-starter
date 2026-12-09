@@ -3,6 +3,22 @@
 All notable changes to this project are documented in this file. The 14.x line (Angular 14, `@nguniversal`, Bootstrap) ends
 with version 14.34.0 at commit `7b85967` (last tag `v14.0.1`); its history stays in Git.
 
+### [22.2.2](https://github.com/lenneTech/ng-base-starter/compare/v22.2.1...v22.2.2) (2026-12-09)
+
+### Highlights for adopters
+
+- **`@lenne.tech/ng-base` 22.2.2:** the hover card no longer flickers when it closes (helm from Spartan CLI 1.11.3), and ng-base's README explains how Better Auth's rate limit treats SSR requests. A project takes it over with `"@lenne.tech/ng-base": "22.2.2"` and `pnpm install`; the peer ranges are unchanged.
+- **Keep `NG_PUBLIC_API_PROXY` off on deployed stages.** The `/api` proxy is for classic local mode and does not pass the visitor's IP on, so Better Auth's rate limit would count every visitor as the app server. `docs/1.guide/5.deployment.md` says so now.
+- **Dependencies:** Spartan brain 1.11.3, valibot 1.6.0 (as in the Nuxt template; no validator the forms use changed), oxlint 1.97.0, oxfmt 0.82.0, typescript-eslint 8.75.0, lint-staged 17.7.0 and a refresh within the existing ranges. Held on purpose: better-auth and `@better-auth/passkey` 1.7.29 (in step with nest-server-starter 12.15.4), Playwright 1.65.1 (lt-monorepo's CI image is pinned to it), TypeScript 6.0.3 (Angular 22.3 requires `>=6.0 <6.1`).
+
+### Documentation
+
+- **deployment:** NG_PUBLIC_API_PROXY stays off on deployed stages ([988b275](https://github.com/lenneTech/ng-base-starter/commit/988b275aaeb8d5c288be4526f9f23ea7639f7024))
+
+### Build System
+
+- **deps:** pin @lenne.tech/ng-base 22.2.2, Spartan brain 1.11.3 and valibot 1.6.0 ([dd235cf](https://github.com/lenneTech/ng-base-starter/commit/dd235cfcce505ede0a81bd51ae22b7b490870e7f))
+
 ### [22.2.1](https://github.com/lenneTech/ng-base-starter/compare/v22.2.0...v22.2.1) (2026-12-05)
 
 ### Highlights for adopters
