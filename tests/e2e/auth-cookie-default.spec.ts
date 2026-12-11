@@ -4,10 +4,12 @@
  * Against an API that reports `jwt: false` in `GET /iam/features` the app signs in through the httpOnly session cookie
  * alone: no `GET /iam/token` after the sign-in, no token cookie a page script could read, and a `lt-jwt-token` left over
  * from before is deleted on the next visit while the visitor stays signed in. From nest-server 12.16.0 an API on the
- * session cookie reports `jwt: false` by default (`betterAuth.jwt` follows `!cookies`); the e2e-auth job also runs this
- * spec against an API with the JWT plugin switched off explicitly, so it never depends on that default.
+ * session cookie reports `jwt: false` by default (`betterAuth.jwt` follows `!cookies`). The e2e-auth job runs this spec
+ * in the cookie suite against the API as nest-server-starter ships it, with `E2E_SESSION_CASE=no-jwt`, which makes it
+ * fail instead of skipping when that API reports JWT on.
  *
- * Skipped against an API that reports JWT on: that is the opt-in, which the JWT suite covers.
+ * Skipped otherwise against an API that reports JWT on: that is the opt-in, which the e2e-auth job runs in steps of
+ * their own (JWT next to the cookie, and the JWT mode).
  */
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
@@ -66,7 +68,10 @@ test.describe('Session cookie by default', () => {
   });
 
   test('without JWT on the API the app asks no token, keeps none, and drops a stale one', async ({ context, page }) => {
-    test.skip(features.jwt !== false, 'the API reports JWT on: the opt-in, covered by the JWT suite');
+    if (process.env['E2E_SESSION_CASE'] === 'no-jwt') {
+      expect(features.jwt, 'E2E_SESSION_CASE=no-jwt, but /iam/features reports JWT on').toBe(false);
+    }
+    test.skip(features.jwt !== false, 'the API reports JWT on: the opt-in, covered by its own e2e-auth steps');
 
     const tokenRequests: string[] = [];
     page.on('request', (request) => {

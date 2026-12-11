@@ -20,9 +20,11 @@ import { registerUser } from './helpers/sign-in';
  * user.
  *
  * Cookie mode only: with a stored JWT (`E2E_EXPECT_AUTH_MODE=jwt`) the user stays until a request fails, as in
- * nuxt-extensions; ng-base unit-tests that case. The e2e-auth job runs the spec once more against an API without JWT
- * (`NSC__BETTER_AUTH__JWT__ENABLED=false`, `/iam/features` reports `jwt: false`) with `E2E_SESSION_CASE=no-jwt`, which
- * makes it fail instead of passing when the API reports JWT on after all.
+ * nuxt-extensions; ng-base unit-tests that case. The e2e-auth job runs the spec in the cookie suite against the API as
+ * nest-server-starter ships it (from nest-server 12.16.0 `/iam/features` reports `jwt: false` there) with
+ * `E2E_SESSION_CASE=no-jwt`, which makes it fail instead of passing when that API reports JWT on, and once more against
+ * an API with JWTs switched on next to the cookie (the opt-in), where the reload signs the visitor out with a JWT
+ * stored, too.
  */
 
 /** The user in the app's auth-state cookie (`<prefix>-auth-state`), or null without one. */

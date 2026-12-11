@@ -169,12 +169,15 @@ async function cleanupAuthenticator(cdpSession: CDPSession, authenticatorId: str
 /**
  * The banner of the run. The auth mode comes from `E2E_EXPECT_AUTH_MODE`, not from `features.jwt`: that flag reports
  * the JWT plugin, which an API can run in cookie mode too (nest-server up to 12.15.x by default, later with
- * `betterAuth.jwt: true`), so it cannot tell scenario 1 from 3.
+ * `betterAuth.jwt: true`), so it cannot tell scenario 1 from 3. In cookie mode it tells scenario 5, the JWT switched on
+ * next to the cookie, from scenario 1 (against nest-server up to 12.15.x, which ran the plugin there by default, the
+ * banner names scenario 5 too).
  */
 function getConfigScenarioName(features: Features): string {
   const mode = process.env['E2E_EXPECT_AUTH_MODE'];
   const all = features.emailVerification && features.signUpChecks;
   const none = !features.emailVerification && !features.signUpChecks;
+  if (mode === 'cookie' && features.jwt && all) return 'Szenario 5: Cookies mit JWT (Opt-in)';
   if (mode === 'cookie' && all) return 'Szenario 1: Zero Config (alles aktiviert, Cookies)';
   if (mode === 'cookie' && none) return 'Szenario 2: Cookies, ohne EmailVerification/SignUpChecks';
   if (mode === 'jwt' && all) return 'Szenario 3: JWT, alles aktiviert';

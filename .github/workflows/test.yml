@@ -204,28 +204,30 @@ jobs:
             echo "::error::the setup page did not create the first admin"; exit 1;
           }
 
-      # `E2E_EXPECT_AUTH_MODE`: the lifecycle spec checks the `authMode` the app adopted after sign-in.
-      # `GET /iam/features` cannot tell the modes apart: its `jwt` reports the JWT plugin, which follows `!cookies`
-      # from nest-server 12.16.0 but can still run next to the session cookie (`betterAuth.jwt: true`). From ng-base
-      # 22.3.0 the app fetches a JWT only when that flag is true; `auth-cookie-default.spec.ts` pins the cookie side
-      # whenever the API reports `jwt: false`.
+      # The API as nest-server-starter ships it: from nest-server 12.16.0 on, cookies and no JWT (`/iam/features`
+      # reports `jwt: false`), so the app stays on the session cookie and never asks `/iam/token` (ng-base 22.3.0).
+      # `E2E_EXPECT_AUTH_MODE=cookie` makes the lifecycle spec fail on a JWT sign-in (it checks the `authMode` the app
+      # adopted), and `E2E_SESSION_CASE=no-jwt` makes `auth-session-ended` and `auth-cookie-default` fail instead of
+      # skipping when the API reports JWT on: a starter API that switched JWTs back on by default would otherwise pass
+      # here unnoticed. `GET /iam/features` cannot tell the modes apart: its `jwt` reports the JWT plugin, which can also
+      # run next to the session cookie (`betterAuth.jwt: true`, the next step).
       - name: Run auth E2E suite (cookie mode)
         env:
           E2E_EXPECT_AUTH_MODE: cookie
+          E2E_SESSION_CASE: no-jwt
         run: pnpm run test:e2e
 
-      # A session the API ended, against an API without JWT (`NSC__BETTER_AUTH__JWT__ENABLED=false`, `/iam/features`
-      # reports `jwt: false`): a reload has to sign the visitor out, and the next guarded page asks for a sign-in
-      # (ng-base 22.1.4). The JWT plugin is switched off explicitly, so this step does not depend on nest-server's
-      # default; `E2E_SESSION_CASE=no-jwt` makes the spec fail when this API reports JWT on after all, and
-      # `auth-cookie-default` checks that the app then asks no `/iam/token`, keeps no token cookie and drops a stale one
-      # (ng-base 22.3.0). Same database and log as the suites (the spec reads the verification token from the log); the
-      # JWT restart below stops this API through the same pid file.
-      - name: Restart the API without JWT
+      # JWTs switched on explicitly next to the session cookie (`betterAuth.jwt: true`): the opt-in a cross-site or
+      # native client takes. The API reports `jwt: true`, so the app fetches a JWT from `/iam/token` after the sign-in
+      # and keeps it in `lt-jwt-token`. The specs that see the difference: the lifecycle (still signed in by cookie), the
+      # sign-out during a session check, and the ended session (the reload signs the visitor out with a JWT stored, too).
+      # Same database and log as the suites (the specs read the verification token from the log); the JWT restart below
+      # stops this API through the same pid file.
+      - name: Restart the API with JWT switched on
         run: |
           kill -- "-$(cat /tmp/api.pid)"
           timeout 30 bash -c 'while curl -sf http://localhost:3000/meta > /dev/null; do sleep 1; done'
-          NSC__BETTER_AUTH__JWT__ENABLED=false setsid bash -c 'cd api && exec pnpm run start:e2e:dist' > "$NEST_SERVER_LOG" 2>&1 &
+          NSC__BETTER_AUTH__JWT__ENABLED=true setsid bash -c 'cd api && exec pnpm run start:e2e:dist' > "$NEST_SERVER_LOG" 2>&1 &
           echo $! > /tmp/api.pid
           timeout 180 bash -c '
             until curl -sf http://localhost:3000/meta > /dev/null; do
@@ -234,12 +236,18 @@ jobs:
               }
               sleep 2
             done'
+          curl -sf http://localhost:3000/iam/features | tee /tmp/features-jwt-opt-in.json
+          echo
+          jq -e '.jwt == true' /tmp/features-jwt-opt-in.json > /dev/null || {
+            echo "::error::NSC__BETTER_AUTH__JWT__ENABLED=true, but /iam/features does not report jwt: true"; exit 1;
+          }
 
-      - name: API without JWT, ended session and session cookie by default
+      - name: Auth specs, JWT switched on next to the session cookie
         env:
           E2E_EXPECT_AUTH_MODE: cookie
-          E2E_SESSION_CASE: no-jwt
-        run: pnpm exec playwright test tests/e2e/auth-session-ended.spec.ts tests/e2e/auth-cookie-default.spec.ts
+        run: >-
+          pnpm exec playwright test tests/e2e/auth-lifecycle.spec.ts tests/e2e/auth-sign-out-race.spec.ts
+          tests/e2e/auth-session-ended.spec.ts
 
       # The same suite against the API in JWT mode, the opt-in: `NSC__COOKIES=false` (top-level `cookies`, not
       # `betterAuth.cookies`), which switches the JWT plugin on by default from nest-server 12.16.0; sign-in returns a
