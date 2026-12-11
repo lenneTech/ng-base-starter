@@ -26,7 +26,7 @@ own it keeps `pnpm-lock.yaml`; in a fullstack project the monorepo's root lockfi
 
 ## Develop
 
-Requirements: Node `^22.23.5 || ^24.22.3 || >=26.13.1` (`.node-version`: 26), pnpm 11 (pinned in `package.json`), a
+Requirements: Node `^22.24.0 || ^24.24.0 || >=26.15.0` (`.node-version`: 26), pnpm 11 (pinned in `package.json`), a
 nest-server-starter API on port 3000 and MongoDB.
 
 ```bash

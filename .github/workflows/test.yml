@@ -21,10 +21,14 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@v6
 
+      # check-latest: `.node-version` holds the bare major 26, and without it setup-node takes the 26.x cached in the
+      # runner image, which lags the security releases (26.13.1 on 2026-12-09, with 26.15.0 out since 12-07), below
+      # engines.node. The other setup-node steps below do the same.
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
+          check-latest: true
           cache: 'pnpm'
 
       - name: Install dependencies
@@ -86,6 +90,7 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
+          check-latest: true
           cache: 'pnpm'
 
       - name: Install API dependencies
@@ -286,6 +291,7 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
+          check-latest: true
           cache: 'pnpm'
 
       - name: Install dependencies
