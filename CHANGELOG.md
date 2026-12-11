@@ -3,6 +3,24 @@
 All notable changes to this project are documented in this file. The 14.x line (Angular 14, `@nguniversal`, Bootstrap) ends
 with version 14.34.0 at commit `7b85967` (last tag `v14.0.1`); its history stays in Git.
 
+## [22.3.0](https://github.com/lenneTech/ng-base-starter/compare/v22.2.2...v22.3.0) (2026-12-11)
+
+### Highlights for adopters
+
+- **`@lenne.tech/ng-base` 22.3.0 (MINOR): the session cookie is the default, the JWT the API's opt-in** (as nuxt-extensions 4.1.0). The app asks `GET /iam/token` only when `GET /iam/features` reports `jwt: true`, and when the API reports `jwt: false` it deletes a stored `lt-jwt-token` (or `<prefix>-jwt-token`) and keeps the visitor signed in through the httpOnly session cookie. From nest-server 12.16.0 an API on the session cookie reports `jwt: false` by default (`betterAuth.jwt` follows `!cookies`); up to 12.15.x the app still fetches its background JWT, so both can be updated in either order. Apps on the session cookie need only `"@lenne.tech/ng-base": "22.3.0"` and `pnpm install`; an app that needs a JWT makes sure the API reports `jwt: true` (`cookies: false`, or `betterAuth.jwt: true`). ng-base's [migration guide](https://github.com/lenneTech/ng-base/blob/main/migration-guides/22.2.x-to-22.3.0.md) has the details.
+- **New `tests/e2e/auth-cookie-default.spec.ts`:** against an API that reports `jwt: false` it checks that the app asks no `/iam/token`, keeps no token cookie, and drops a stale `lt-jwt-token` on the next visit while the visitor stays signed in. Red with ng-base 22.2.2 (the stale cookie stays), green with 22.3.0. CI runs it against nest-server-starter `main` (nest-server 12.16.0, `jwt: false` in cookie mode) and once more against an API with the JWT plugin switched off explicitly, so it never depends on nest-server's default. The full E2E suite passed here against nest-server-starter on 12.15.5 and on 12.16.0, in cookie and in JWT mode.
+- **Security:** the image runs on Node 24.24.0 for the December 2026 Node security release (CVE-2026-143941, CVE-2026-143942, CVE-2026-143943, CVE-2026-143948, all high; the SSR server is a TLS client of the API), `engines.node` is `^22.24.0 || ^24.24.0 || >=26.15.0`, and the CI's `setup-node` steps take the newest Node of their line (`check-latest: true`; the runner's cache had served 26.13.1). Guide: [22.3.0-node-december-security-image.md](migration-guides/22.3.0-node-december-security-image.md).
+- **Dependencies:** Angular 22.3.3 (CLI, build and ssr 22.3.1), `@types/node` 26.6.12, jsdom 31.1.0 and a refresh within the existing ranges. Held on purpose: better-auth and `@better-auth/passkey` 1.7.29 (in step with nest-server-starter 12.16.0), Playwright 1.65.1 (lt-monorepo's CI image is pinned to it), TypeScript 6.0.3 (Angular 22.3 requires `>=6.0 <6.1`).
+
+### Tests
+
+- **e2e:** the session cookie is the default, a stale token cookie is dropped ([9e4d762](https://github.com/lenneTech/ng-base-starter/commit/9e4d7627bcfac19e2dc73ffabdab8b6ce42b6a17))
+
+### Build System
+
+- Node 24.24.0 for the December 2026 Node security release ([3a19ebf](https://github.com/lenneTech/ng-base-starter/commit/3a19ebfca22b130ca5cbcd1e75b00d60d545376a))
+- **deps:** pin @lenne.tech/ng-base 22.3.0 and Angular 22.3.3 ([bd3c02c](https://github.com/lenneTech/ng-base-starter/commit/bd3c02c2ece298bf04a2b7eed1bba85ed931bc8c))
+
 ### [22.2.2](https://github.com/lenneTech/ng-base-starter/compare/v22.2.1...v22.2.2) (2026-12-09)
 
 ### Highlights for adopters
