@@ -34,7 +34,8 @@ async function loginWithEmail(page: Page, email: string, password: string, login
 /**
  * The auth mode the app adopted (`authMode` in its `<prefix>-auth-state` cookie), checked against `E2E_EXPECT_AUTH_MODE`
  * (`cookie` | `jwt`), which `.github/workflows/test.yml` sets per API start. `GET /iam/features` cannot tell the modes apart: its `jwt` reports
- * the JWT plugin, which is on in both. Without the variable nothing is asserted.
+ * the JWT plugin, which follows `!cookies` from nest-server 12.16.0 but can run next to the session cookie too. Without
+ * the variable nothing is asserted.
  */
 async function expectAuthMode(page: Page): Promise<void> {
   const expected = process.env['E2E_EXPECT_AUTH_MODE'];
@@ -167,7 +168,8 @@ async function cleanupAuthenticator(cdpSession: CDPSession, authenticatorId: str
 
 /**
  * The banner of the run. The auth mode comes from `E2E_EXPECT_AUTH_MODE`, not from `features.jwt`: that flag reports
- * the JWT plugin, which nest-server runs in cookie mode too, so it cannot tell scenario 1 from 3.
+ * the JWT plugin, which an API can run in cookie mode too (nest-server up to 12.15.x by default, later with
+ * `betterAuth.jwt: true`), so it cannot tell scenario 1 from 3.
  */
 function getConfigScenarioName(features: Features): string {
   const mode = process.env['E2E_EXPECT_AUTH_MODE'];

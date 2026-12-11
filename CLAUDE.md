@@ -97,7 +97,7 @@ in `src/core/VENDOR.md`; project-specific code stays outside `src/core/`.
 | UI            | `@lenne.tech/ng-base/ui` (Spartan-based components, toast, dialogs, color mode), `@ng-icons` + Lucide             |
 | Forms         | Signal Forms (`@angular/forms/signals`) + Valibot via `validateStandardSchema`                                    |
 | API client    | `@hey-api/openapi-ts` with `@hey-api/client-angular` and the `@angular/common` plugin (`httpResource`)            |
-| Auth          | Better Auth through `@lenne.tech/ng-base/auth` (cookie and JWT mode, social providers / SSO)                      |
+| Auth          | Better Auth through `@lenne.tech/ng-base/auth` (session cookie, JWT only as API opt-in, social providers / SSO)   |
 | Tests         | Vitest (`ng test` for specs next to the code, plain Vitest for `tests/unit/`), Playwright E2E                     |
 | Lint / format | oxlint (all TypeScript, type-aware), angular-eslint (templates only), oxfmt                                       |
 

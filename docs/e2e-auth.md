@@ -237,8 +237,8 @@ reloads `/app`. Since ng-base 22.1.4 the app signs the visitor out then; the nex
 22.1.3 the reload left the visitor signed in (measured 2026-11-26).
 
 Cookie mode only: with a stored JWT (`E2E_EXPECT_AUTH_MODE=jwt`) the user stays until a request
-fails, and the spec skips. It runs in the cookie suite against an API with JWT on, and once more
-against an API without JWT:
+fails, and the spec skips. It runs in the cookie suite, and once more against an API with the JWT plugin
+switched off explicitly, so it never depends on nest-server's default:
 
 ```bash
 NSC__BETTER_AUTH__JWT__ENABLED=false PLAYWRIGHT=true pnpm run start:e2e:dist
@@ -247,6 +247,16 @@ NSC__BETTER_AUTH__JWT__ENABLED=false PLAYWRIGHT=true pnpm run start:e2e:dist
 with `E2E_SESSION_CASE=no-jwt`, which makes the spec fail when the API reports JWT on after all. The
 `e2e-auth` job does that after the cookie suite, with the same database and API log.
 
+### Session cookie by default (`auth-cookie-default.spec.ts`)
+
+Since ng-base 22.3.0 the session cookie is the default and the JWT the API's opt-in: the app asks `GET /iam/token`
+only when `GET /iam/features` reports `jwt: true`. Against an API that reports `jwt: false` the spec registers a user
+and checks that no `/iam/token` request went out, that no token cookie (`lt-jwt-token`, `<prefix>-jwt-token`) exists
+and that the auth state names `authMode: cookie`. It then plants a JWT-shaped `lt-jwt-token`, as a returning visitor
+from before brings it along, reloads `/app` and expects the cookie gone while the visitor stays signed in. Red with
+ng-base 22.2.2 (the stale cookie stays), green with 22.3.0. It skips against an API that reports JWT on and runs in the
+same step as the ended-session spec above.
+
 ## Configuration scenarios
 
 The suite detects the live configuration via `GET /iam/features` and adapts — it skips steps
@@ -254,14 +264,16 @@ that do not apply. For full coverage, run it against all four. Restart the backe
 config change.
 
 The auth mode is the one thing `GET /iam/features` does not tell: its `jwt` reports nest-server's
-JWT plugin, which is on in cookie mode too. The switch is the top-level `cookies` option (not
+JWT plugin. From nest-server 12.16.0 the plugin follows `!cookies` by default, but an API can still run it next to
+the session cookie (`betterAuth.jwt: true`), and up to 12.15.x it was on in cookie mode too. The switch is the top-level `cookies` option (not
 `betterAuth.cookies`), `NSC__COOKIES=false` in the environment. Set `E2E_EXPECT_AUTH_MODE`
 (`cookie` | `jwt`) for the run: the lifecycle spec then checks the `authMode` the app adopted after
 sign-in, and the banner names the scenario.
 
 ### Scenario 1 — Zero config (everything enabled, cookies)
 
-Default `nest-server-starter` config, no changes needed. `E2E_EXPECT_AUTH_MODE=cookie`.
+Default `nest-server-starter` config, no changes needed. `E2E_EXPECT_AUTH_MODE=cookie`. From nest-server 12.16.0
+`/iam/features` reports `jwt: false` here, and the app keeps the session cookie only (ng-base 22.3.0).
 
 Expected features: `emailVerification=true`, `signUpChecks=true`, `twoFactor=true`, `passkey=true`
 
@@ -284,7 +296,9 @@ Effect: no terms checkbox, no verification step, direct login after registration
 cookies: false,
 ```
 
-or `NSC__COOKIES=false` in the environment of the start command. `E2E_EXPECT_AUTH_MODE=jwt`.
+or `NSC__COOKIES=false` in the environment of the start command. `E2E_EXPECT_AUTH_MODE=jwt`. This is the JWT
+opt-in; from nest-server 12.16.0 `cookies: false` switches the JWT plugin on by default, so `/iam/features` reports
+`jwt: true`.
 
 Effect: sign-in returns a JWT in the body and sets no cookie; the app sends it as bearer header.
 Until nest-server 12.7.0 the API answers CORS with a wildcard in this mode, which browsers refuse for
