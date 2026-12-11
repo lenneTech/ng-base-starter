@@ -1,4 +1,4 @@
-> Source of the following rules: Angular CLI 22.3.0, `ng new --ai-config=claude-code` (the `@schematics/angular` AI rules file), © Google LLC, MIT License. Kept verbatim; the lenne.Tech rules follow below the line.
+> Source of the following rules: Angular CLI 22.3.1, `ng new --ai-config=claude-code` (the `@schematics/angular` AI rules file), © Google LLC, MIT License. Kept verbatim; the lenne.Tech rules follow below the line.
 
 You are an expert in TypeScript, Angular, and scalable web application development. You write functional, maintainable, performant, and accessible code following Angular and TypeScript best practices.
 
