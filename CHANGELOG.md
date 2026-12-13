@@ -3,6 +3,24 @@
 All notable changes to this project are documented in this file. The 14.x line (Angular 14, `@nguniversal`, Bootstrap) ends
 with version 14.34.0 at commit `7b85967` (last tag `v14.0.1`); its history stays in Git.
 
+### [22.3.1](https://github.com/lenneTech/ng-base-starter/compare/v22.3.0...v22.3.1) (2026-12-13)
+
+### Highlights for adopters
+
+- **`@lenne.tech/ng-base` 22.3.1 (PATCH):** a JWT mode against an API that serves no JWT goes back to the session cookie instead of failing every request. This happens when `GET /iam/features` answers without `jwt: true`, for example a JWT mode that ng-base 22.2.x stored against nest-server before 11.13.0: every request sent the expired bearer and failed with 401 while the session check kept the visitor signed in. Now a 401 with a live session that `GET /iam/get-session` proves through the cookie alone deletes the JWT and goes on in cookie mode, keeping the visitor. An API that reports `jwt: true` (always the case with `cookies: false`) keeps JWT mode. Apps take it over with `"@lenne.tech/ng-base": "22.3.1"` and `pnpm install`.
+- **The E2E job covers the JWT opt-in:** the cookie suite runs against the API as nest-server-starter ships it with `E2E_SESSION_CASE=no-jwt`, so `auth-session-ended` and `auth-cookie-default` fail instead of skipping when a starter API switches JWTs back on by default. The run with the JWT plugin switched off explicitly gives way to a run with JWTs switched on next to the session cookie (`NSC__BETTER_AUTH__JWT__ENABLED=true`, checked for `jwt: true`), which runs `auth-lifecycle`, `auth-sign-out-race` and `auth-session-ended`; `docs/e2e-auth.md` describes it as scenario 5. As in nuxt-base-starter 4.1.0.
+- **Security:** js-yaml 4.3.3 through the existing override (GHSA-2xrw-5p2q-h55j, high, uncontrolled resource consumption in `>=4.0.0 <4.3.3`; a repository advisory that the global database and `pnpm audit` do not list yet), the same target as nest-server-starter. The parser that pulls it in, `@hey-api/openapi-ts`, is a development dependency.
+- **Dependencies:** `@playwright/test` 1.65.2 (in step with lt-monorepo's `v1.65.2-noble` CI images), eslint 10.17.0, jsdom 31.2.0, postcss 8.5.35 and a refresh within the existing ranges. Held on purpose: better-auth and `@better-auth/passkey` 1.7.29 (in step with nest-server-starter 12.16.1), Playwright 1.66.0 (lt-monorepo's CI image is on 1.65.2), TypeScript 6.0.3 (Angular 22.3 requires `>=6.0 <6.1`).
+
+### Tests
+
+- **e2e:** the cookie suite asserts no JWT, a new run covers the JWT opt-in ([01a0d07](https://github.com/lenneTech/ng-base-starter/commit/01a0d073a849c39664f197f7cdc7154aed9c070f))
+
+### Build System
+
+- **deps:** pin @lenne.tech/ng-base 22.3.1, js-yaml 4.3.3 and dependency maintenance ([92d1e5b](https://github.com/lenneTech/ng-base-starter/commit/92d1e5b1fc121e90ce9e856c425c93b7aeade00b))
+- **deps:** @playwright/test 1.65.2, in step with lt-monorepo's v1.65.2-noble images ([208cd69](https://github.com/lenneTech/ng-base-starter/commit/208cd699ce79195388df773b8c542ff2f1d0cb7b))
+
 ## [22.3.0](https://github.com/lenneTech/ng-base-starter/compare/v22.2.2...v22.3.0) (2026-12-11)
 
 ### Highlights for adopters
