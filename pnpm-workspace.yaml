@@ -45,10 +45,10 @@ onlyBuiltDependencies:
 # @angular/build 22.3.1 > @oxc-parser/binding-wasm32-wasi 0.158.0 (the WASM fallback of the oxc parser,
 # an optional dependency that only loads where no native binding exists) pins @emnapi/core and
 # @emnapi/runtime EXACTLY at 2.0.0-alpha.6, while its own @napi-rs/wasm-runtime 1.2.7 declares
-# `^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3`. Read 2026-11-06; re-read 2026-11-20, 2026-11-30 and 2026-12-11 (with
-# @angular/build 22.3.1; the tree still resolves wasm-runtime 1.2.7, and 1.3.0 excludes alpha.6 as well): a fresh
-# resolve without the rule fails `pnpm peers check` on the @emnapi packages. The rule accepts exactly that version for
-# exactly that consumer; it changes nothing that installs. Drop it once oxc-parser's binding and
+# `^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3`. Read 2026-11-06; re-read 2026-11-20, 2026-11-30, 2026-12-11 and
+# 2026-12-13 (with @angular/build 22.3.1; the tree still resolves wasm-runtime 1.2.7, and 1.3.0 excludes alpha.6 as
+# well): a fresh resolve without the rule fails `pnpm peers check` on the @emnapi packages. The rule accepts exactly
+# that version for exactly that consumer; it changes nothing that installs. Drop it once oxc-parser's binding and
 # wasm-runtime agree again (pnpm peers check passes without it).
 peerDependencyRules:
   allowedVersions:
@@ -67,6 +67,10 @@ peerDependencyRules:
 # Method for every entry (2026-11-06, first resolve of the Angular 22 tree): fresh `pnpm install`,
 # `pnpm audit`; only an entry whose package shows up there was added. Without the entries `pnpm audit`
 # reports js-yaml (three highs), postcss-selector-parser, glob and minimatch.
+# Re-measured 2026-12-13 with two fresh resolves: without the three entries below the tree resolves js-yaml 4.2.0,
+# postcss-selector-parser 6.0.10 and cross-spawn 7.0.6, and `pnpm audit` reports 7 (cross-spawn one critical and two
+# high, js-yaml three high, postcss-selector-parser one moderate); with them it resolves 4.3.3, 6.1.6 and 7.1.2, and
+# the audit is clean. GHSA-2xrw-5p2q-h55j (js-yaml, see its entry) is not in the global database, so no audit counts it.
 #
 # The glob entry, `rimraf>glob@<14.0.2`, went on 2026-11-11: rimraf 6.1.4 requests glob ^14.0.3 itself,
 # `check-overrides.mjs` reported the entry as matching nothing, and fresh resolves with and without it
@@ -83,8 +87,16 @@ overrides:
   # js-yaml quadratic CPU consumption via YAML merge-key chains (GHSA-52cp-r559-cp3m, GHSA-5p4m-2wfm-xmqj,
   # GHSA-2883-xcg3-v3hh, all high, patched >=4.3.2). Transitive via @hey-api/openapi-ts >
   # @hey-api/json-schema-ref-parser, whose newest release pins js-yaml EXACTLY at 4.2.0, so no bump can
-  # fix it. Same entry as the nuxt-base-template. Drop once the parser requests >=4.3.2 itself.
-  'js-yaml@>=4.0.0 <4.3.2': 4.3.2
+  # fix it. Same entry as the nuxt-base-template. Drop once the parser requests >=4.3.3 itself.
+  # Raised 4.3.2 -> 4.3.3 on 2026-12-13, key with it (`<4.3.2` -> `<4.3.3`), as nest-server-starter did on
+  # 2026-12-08: GHSA-2xrw-5p2q-h55j (high, repository advisory of 2026-12-06, uncontrolled resource
+  # consumption) covers `>= 4.0.0 < 4.3.3`. It is not in the global advisory database yet (404), so
+  # `pnpm audit` stayed green on 4.3.2. The newest parser, @hey-api/json-schema-ref-parser 1.4.4, still pins
+  # 4.2.0 and imports only `load`. 4.3.3 (published 2026-12-06) is the newest 4.x; its one change bounds the
+  # string form of sequence keys. Measured: GitHub's REST OpenAPI description (11.3 MB of YAML) loads
+  # byte-identical under 4.3.2 and 4.3.3 (7,818,558 bytes as JSON, one SHA-256). The same target as the api's
+  # entry also keeps the two from competing for this request once the lt CLI hoists both into one file.
+  'js-yaml@>=4.0.0 <4.3.3': 4.3.3
   # postcss-selector-parser, quadratic complexity when parsing flat selectors (GHSA-rj75-hqrm-r3gf,
   # moderate, first patched 6.1.5 in the 6.x line). Transitive via @tailwindcss/typography 0.5.20 (its
   # newest), which pins it EXACTLY at 6.0.10. Same major on purpose; the Nuxt template measured the
