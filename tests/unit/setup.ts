@@ -17,6 +17,6 @@ vi.spyOn(console, 'info').mockImplementation(() => {});
 export { vi };
 
 declare global {
-  // eslint-disable-next-line no-var
+  // `var`, not `let`: only a `var` in `declare global` adds a property to `globalThis`.
   var __realFetch: typeof fetch;
 }

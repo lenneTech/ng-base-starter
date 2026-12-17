@@ -14,11 +14,32 @@
     "browser": true,
     "node": true
   },
+  // `lint` runs oxlint with `--deny-warnings`, so every "warn" below fails `check` as well; "warn" only keeps an
+  // editor from painting work in progress red. Without `--report-unused-disable-directives`: oxlint reports every
+  // `eslint-disable` for an angular-eslint rule as unused, because it does not run those rules itself (measured with
+  // oxlint 1.97.0, also under src/core/, where ng-base's library code carries twelve of them).
   "rules": {
     "eqeqeq": "warn",
-    "no-console": ["warn", { "allow": ["warn", "error", "info", "debug", "trace", "time", "timeEnd", "group", "groupEnd"] }],
+    // Only `console.warn` and `console.error`. A real error goes to `console.error`, and in addition to
+    // `LtBugReportService.reportError()` (a no-op in production by default, on the server and without
+    // `provideLtBug()`); leftover debug output never ships. `scripts/**` and the server entry (its `listening on` line,
+    // which `check`'s server-start step waits for) are exempt below.
+    "no-console": ["warn", { "allow": ["warn", "error"] }],
     "no-unused-vars": "warn",
+    // In tests too: `unknown` with narrowing, the generated hey-api type or `HttpRequest<unknown>` instead.
     "@typescript-eslint/no-explicit-any": "warn",
+    // `@ts-ignore` and `@ts-nocheck` hide every error of a line or file, including the ones nobody meant; a
+    // `@ts-expect-error` fails once the error is gone, and has to say why it is there.
+    "typescript/ban-ts-comment": [
+      "error",
+      {
+        "ts-check": false,
+        "ts-expect-error": "allow-with-description",
+        "ts-ignore": true,
+        "ts-nocheck": true,
+        "minimumDescriptionLength": 10
+      }
+    ],
     // Type-aware (`oxlint --type-aware`, needs the oxlint-tsgolint devDependency), as in nest-server and the
     // Nuxt template. An un-awaited promise is the one defect no other gate sees: its rejection goes unhandled.
     // Deliberate fire-and-forget gets `void` (e.g. `void this.router.navigateByUrl(...)`).
@@ -43,6 +64,7 @@
       "rules": {
         "no-console": "off",
         "@typescript-eslint/no-explicit-any": "off",
+        "typescript/ban-ts-comment": "off",
         "import/default": "off",
         "import/namespace": "off",
         "typescript/no-floating-promises": "off",

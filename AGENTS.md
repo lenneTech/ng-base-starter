@@ -136,7 +136,8 @@ Organise by **feature**, never by type (no `components/`, `services/` folders). 
 | `pnpm run generate-types`       | regenerate `src/api-client/` from `${NG_API_URL}/api-docs-json`                                                   |
 | `pnpm run check:baseline`       | compare with a fresh `ng new` of the pinned Angular CLI; run after every `ng update`                              |
 
-Run `pnpm run check` before every commit and fix every error, also the ones you did not cause.
+Run `pnpm run check` before every commit and fix every error and every warning (`lint` fails on warnings), also the
+ones you did not cause.
 
 ### Ports are part of the backend contract
 
@@ -195,6 +196,11 @@ The block above is the Angular CLI's own rules file (`ng new --ai-config`), kept
 - Lazy routes (`loadComponent`/`loadChildren`) with German route titles.
 - Never touch browser globals during SSR (`window`, `document`, `localStorage`): inject `DOCUMENT`, check
   `isPlatformBrowser`, or use `afterNextRender`.
+- No `console.log`, `info` or `debug`: `no-console` allows `console.warn` and `console.error` only. An error worth
+  reporting also goes to `LtBugReportService.reportError()` (`@lenne.tech/ng-base/bug`, bug.lt where the reporter is
+  on). The E2E run log goes through `runLog()` (`tests/e2e/helpers/run-log.ts`).
+- No `any`, in tests neither: the generated API types, or `unknown` with a narrowing check. No `@ts-ignore` or
+  `@ts-nocheck`; a `@ts-expect-error` only with its reason.
 
 ## Styling
 
