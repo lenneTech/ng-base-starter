@@ -122,3 +122,12 @@ overrides:
   # covers. Drop once @hey-api/shared requests >=7.1.1 itself; the `@<7.1.1` on the child makes the entry inert
   # then, and `check-overrides.mjs` reports it.
   '@hey-api/shared>cross-spawn@<7.1.1': 7.1.2
+  # semver, ReDoS in range parsing (GHSA-rfgr-cjwv-66j6, moderate, published 2026-12-15, `>=7.0.0 <7.8.6`,
+  # patched 7.8.6 in the 7.x line). Transitive via @hey-api/openapi-ts > @hey-api/shared 0.5.0 (newest), which
+  # pins it EXACTLY at 7.8.4; every other semver 7 consumer already resolves 7.8.6, hence the key scoped to
+  # @hey-api/shared like the cross-spawn entry. Same major on purpose: @hey-api/shared uses only `coerce`,
+  # `parse`, `satisfies` and `minVersion`. Measured 2026-12-16: `generate-types` against nest-server-starter
+  # 12.16.1 wrote a byte-identical `src/api-client` (17 files) under 7.8.4 and 7.8.6. Same entry as the
+  # nuxt-base-template. Drop once @hey-api/shared requests >=7.8.6 itself; the `@<7.8.6` on the child makes the
+  # entry inert then, and `check-overrides.mjs` reports it.
+  '@hey-api/shared>semver@<7.8.6': 7.8.6
