@@ -28,8 +28,8 @@ instead of a container that boots and fails on the first request that loads the 
 | Builds only for the platform of its CI runner (amd64 only) | Optional: the image stays the same. Worth it for anyone who builds on Apple silicon for amd64 |
 | Builds from an image of its own                            | Nothing                                                                                       |
 
-In an `lt fullstack` monorepo the steps apply to `projects/app/`. The API image (`projects/api/Dockerfile`) is a file
-of its own and not part of this guide.
+In an `lt fullstack` monorepo steps 1 and 2 change `projects/app/`, and step 3 builds from the monorepo root (see
+there). The API image (`projects/api/Dockerfile`) is a file of its own and not part of this guide.
 
 **Requirement: BuildKit.** It is the default builder since Docker 23, and `docker compose build` and
 `docker buildx build` always use it. The legacy builder (`DOCKER_BUILDKIT=0`) leaves `$BUILDPLATFORM` empty and stops
@@ -79,6 +79,9 @@ the other platform and start it (on Apple silicon, for example):
 
 ```bash
 docker buildx build --platform linux/amd64 -t app:amd64 --load .
+# lt fullstack monorepo: from the monorepo root, not from projects/app/ (the lt CLI moves `packageManager` and the
+# lockfile to the root, so a build in projects/app/ finds neither)
+docker buildx build --platform linux/amd64 -f projects/app/Dockerfile --build-arg APP_DIR=projects/app -t app:amd64 --load .
 docker run --rm -d --name app-amd64 -e NG_PUBLIC_SITE_URL=http://localhost:3999 \
   -e NG_API_URL=http://127.0.0.1:9 -e NG_PUBLIC_API_URL=http://127.0.0.1:9 app:amd64
 docker exec app-amd64 node -p process.arch                     # x64
