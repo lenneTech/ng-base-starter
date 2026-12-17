@@ -113,6 +113,13 @@ The image is non-root, listens on 3000 and has a health check on `/`. `APP_VERSI
 `/app/admin/system` compares with the API; `APP_VERSION_BUILD` (optional, the CI pipeline counter) makes the version
 read `<Major>.<Minor>.<Build>` there.
 
+Other platforms build without emulating the build: `deps` and `builder` run on the platform of the machine that builds
+(`FROM --platform=$BUILDPLATFORM`), only the runner on the target. `docker buildx build --platform
+linux/amd64,linux/arm64 …` therefore runs `pnpm install` and `ng build` once, natively, and `--platform linux/amd64` on
+Apple silicon emulates only the runner. A guard in the runner fails the build when a native addon for another
+architecture reaches `.output` (the template has none). Needs BuildKit, the default since Docker 23 and the builder of
+`docker compose build`.
+
 ## Versioning
 
 The starter's version always equals the `@lenne.tech/ng-base` version it pins: every ng-base release gets a starter
