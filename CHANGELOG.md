@@ -3,6 +3,32 @@
 All notable changes to this project are documented in this file. The 14.x line (Angular 14, `@nguniversal`, Bootstrap) ends
 with version 14.34.0 at commit `7b85967` (last tag `v14.0.1`); its history stays in Git.
 
+### [22.3.2](https://github.com/lenneTech/ng-base-starter/compare/v22.3.1...v22.3.2) (2026-12-23)
+
+### Highlights for adopters
+
+- **Sign-in codes by e-mail as the second factor** (`@lenne.tech/ng-base` 22.3.2, nest-server 12.20.1, as in the Nuxt template). With `NSC__BETTER_AUTH__TWO_FACTOR__OTP__ENABLED=true` in the API, `/app/settings/security` offers "Per E-Mail-Code aktivieren" next to the authenticator app, and `/auth/2fa` mails the code on a click. The page survives a reload while the user reads the mail. The option is off by default, and against an API without it both pages work as before. Guide: [22.3.2-two-factor-email-codes.md](migration-guides/22.3.2-two-factor-email-codes.md).
+- **`lint` fails on warnings**, and on `console.info`/`debug`/`log`, an explicit `any` (tests included) and a ts-comment without a reason. Guide: [22.3.2-strict-lint-rules.md](migration-guides/22.3.2-strict-lint-rules.md).
+- **The image cross-builds without emulation:** the `deps` and `builder` stages run on the build platform, and a guard fails the build when `.output` holds native binaries for another architecture. Guide: [22.3.2-docker-cross-build.md](migration-guides/22.3.2-docker-cross-build.md).
+- **Security:** an override lifts semver to 7.8.6 for `@hey-api/shared` (GHSA-rfgr-cjwv-66j6, moderate), and the existing postcss-selector-parser override now also covers 6.1.5 (GHSA-67xj-gfww-g738, moderate). `pnpm audit` is red in generated projects until they take the semver override; lockfiles from starter 22.2.0 or older also need newer domutils and css-what. pnpm 11.29.1 is a security release of pnpm itself. Guide: [22.3.2-semver-override-and-tooling.md](migration-guides/22.3.2-semver-override-and-tooling.md).
+- **Dependencies:** Angular 22.3.4 (CLI, build and ssr 22.3.2), oxlint 1.99.0, oxfmt 0.84.0, angular-eslint 22.9.0, jsdom 31.3.0 and a refresh within the existing ranges. Held on purpose: better-auth and `@better-auth/passkey` 1.7.29 (in step with nest-server-starter 12.20.1), Playwright 1.65.2 (lt-monorepo's CI image is pinned to it), mongodb 7 (nest-server asks for `<8`), TypeScript 6.0.3 (Angular 22.3 requires `>=6.0 <6.1`).
+
+### Features
+
+- **auth:** sign-in codes by e-mail as the second factor ([7878e22](https://github.com/lenneTech/ng-base-starter/commit/7878e22f42f89ab46cfd5888b83427c2a54a64f2))
+- **lint:** lint fails on warnings, and on console.info/debug, any and unexplained ts-comments ([8b1213c](https://github.com/lenneTech/ng-base-starter/commit/8b1213c7d58fc55c61ea6131fc16feea26c730ae))
+
+### Documentation
+
+- **migration:** the cross-build check builds from the monorepo root ([331b70d](https://github.com/lenneTech/ng-base-starter/commit/331b70d91c039b3cac39fab37d85e955b7e595d5))
+- **changelog:** 22.3.1 names the case it fixes ([f81aae1](https://github.com/lenneTech/ng-base-starter/commit/f81aae1cb57fb5618c440be0e12429c9e3c7a6c2))
+
+### Build System
+
+- **deps:** pin @lenne.tech/ng-base 22.3.2, Angular 22.3.4 and dependency maintenance ([a5653eb](https://github.com/lenneTech/ng-base-starter/commit/a5653eb21bb55541c23fc5c3445e65fe37485ea2))
+- **docker:** deps and builder run on the build platform, a guard checks .output ([3a45f37](https://github.com/lenneTech/ng-base-starter/commit/3a45f37885f94b96e90e3f7e2f2c226667141ca5))
+- **deps:** semver override for @hey-api/shared, pnpm 11.29.1, oxlint 1.98 and oxfmt 0.83 ([45de70f](https://github.com/lenneTech/ng-base-starter/commit/45de70ff1f58e77f2e948bb8e55f4c7091fa85b0))
+
 ### [22.3.1](https://github.com/lenneTech/ng-base-starter/compare/v22.3.0...v22.3.1) (2026-12-13)
 
 ### Highlights for adopters
