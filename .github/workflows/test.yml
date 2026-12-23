@@ -275,6 +275,34 @@ jobs:
           NG_PUBLIC_API_PROXY: 'true'
         run: pnpm run test:e2e
 
+      # Sign-in codes by e-mail as the second factor (`betterAuth.twoFactor.otp`, nest-server 12.20.1), off in
+      # nest-server-starter. auth-two-factor-otp.spec.ts turns the code on, signs in with it (a wrong code first) and
+      # checks that a user with an authenticator app is not offered it; the codes come from the API log. The API in the
+      # cookie mode again, with the codes on; same database and log.
+      - name: Restart the API with sign-in codes by e-mail
+        run: |
+          kill -- "-$(cat /tmp/api.pid)"
+          timeout 30 bash -c 'while curl -sf http://localhost:3000/meta > /dev/null; do sleep 1; done'
+          NSC__BETTER_AUTH__TWO_FACTOR__OTP__ENABLED=true setsid bash -c 'cd api && exec pnpm run start:e2e:dist' > "$NEST_SERVER_LOG" 2>&1 &
+          echo $! > /tmp/api.pid
+          timeout 180 bash -c '
+            until curl -sf http://localhost:3000/meta > /dev/null; do
+              kill -0 "$(cat /tmp/api.pid)" 2>/dev/null || {
+                echo "::error::API process died during boot"; tail -n 60 "$NEST_SERVER_LOG"; exit 1;
+              }
+              sleep 2
+            done'
+          curl -sf http://localhost:3000/iam/features | tee /tmp/features-otp.json
+          echo
+          jq -e '.twoFactorMethods | index("otp")' /tmp/features-otp.json > /dev/null || {
+            echo "::error::NSC__BETTER_AUTH__TWO_FACTOR__OTP__ENABLED=true, but /iam/features does not list otp in twoFactorMethods"; exit 1;
+          }
+
+      - name: Auth spec, sign-in codes by e-mail
+        env:
+          E2E_EXPECT_AUTH_MODE: cookie
+        run: pnpm exec playwright test tests/e2e/auth-two-factor-otp.spec.ts
+
       # NEVER upload the API log: it carries live bearer credentials (a verification token grants
       # email verification for that account to whoever holds it). The Playwright report is safe.
       - name: Upload Playwright report

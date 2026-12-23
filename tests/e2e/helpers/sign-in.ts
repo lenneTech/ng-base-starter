@@ -8,6 +8,15 @@ import { fillInput, gotoAndWaitForHydration, waitForURLAndHydration } from '@len
 
 import { type Features, waitForVerificationToken } from './auth-backend';
 
+/**
+ * The name of the button that sets up the authenticator app on `/app/settings/security`: "2FA aktivieren", or "Mit
+ * Authenticator-App aktivieren" where the API offers the code by e-mail next to it (nest-server 12.20.1 with
+ * `betterAuth.twoFactor.otp`, which lists `otp` in the `twoFactorMethods` of `/iam/features`).
+ */
+export function totpEnableButtonName(features: Pick<Features, 'twoFactorMethods'> | null): string {
+  return features?.twoFactorMethods.includes('otp') ? 'Mit Authenticator-App aktivieren' : '2FA aktivieren';
+}
+
 /** Sign in with e-mail and password and wait for the app. */
 export async function loginWithEmail(page: Page, email: string, password: string): Promise<void> {
   await gotoAndWaitForHydration(page, '/auth/login');

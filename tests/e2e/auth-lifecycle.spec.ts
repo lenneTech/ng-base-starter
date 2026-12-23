@@ -19,6 +19,7 @@ import {
   type Features,
 } from './helpers/auth-backend';
 import { runLog } from './helpers/run-log';
+import { totpEnableButtonName } from './helpers/sign-in';
 
 // =============================================================================
 // UI Helpers
@@ -425,7 +426,7 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
     await gotoAndWaitForHydration(page, '/app/settings/security');
 
     // Wait for 2FA section
-    const enableButton = page.getByRole('button', { name: '2FA aktivieren' });
+    const enableButton = page.getByRole('button', { name: totpEnableButtonName(features) });
     await enableButton.waitFor({ state: 'visible', timeout: 10000 });
     const passwordInput = page.locator('input[type="password"]');
 

@@ -10,6 +10,7 @@ import { extractTOTPSecret, fillInput, generateTestUser, generateTOTP, gotoAndWa
 
 import { API_BASE, DEFAULT_FEATURES, FRONTEND_BASE, parseFeatures, resetTestData, waitForVerificationToken, type Features } from './helpers/auth-backend';
 import { runLog } from './helpers/run-log';
+import { totpEnableButtonName } from './helpers/sign-in';
 
 /**
  * Register a new user via UI.
@@ -77,7 +78,7 @@ async function loginWithEmail(page: Page, email: string, password: string): Prom
 async function enable2FA(page: Page, password: string): Promise<string> {
   await gotoAndWaitForHydration(page, '/app/settings/security');
 
-  const enableButton = page.getByRole('button', { name: '2FA aktivieren' });
+  const enableButton = page.getByRole('button', { name: totpEnableButtonName(features) });
   await enableButton.waitFor({ state: 'visible', timeout: 10000 });
 
   const passwordInput = page.locator('input[type="password"]');

@@ -35,10 +35,26 @@
 
         @if (!auth.is2FAEnabled() && !showTotpSetup()) {
           <form [formRoot]="enableForm" class="space-y-4">
+            @if (!totpAvailable()) {
+              <p class="text-sm text-muted-foreground">Bei jeder Anmeldung schicken wir dir einen Code per E-Mail.</p>
+            } @else if (otpAvailable()) {
+              <p class="text-sm text-muted-foreground">Den Code bei der Anmeldung bekommst du aus einer Authenticator-App oder jedes Mal per E-Mail.</p>
+            }
             <lt-form-field for="enable-2fa-password" label="Passwort bestätigen" [error]="fieldError(enableForm.password)">
               <lt-password-input id="enable-2fa-password" autocomplete="current-password" placeholder="Dein Passwort" [formField]="enableForm.password" />
             </lt-form-field>
-            <button hlmBtn type="submit" [disabled]="loading()">2FA aktivieren</button>
+            <div class="flex flex-wrap gap-2">
+              @if (totpAvailable()) {
+                <button hlmBtn type="submit" [disabled]="loading()" (click)="enableMethod.set('totp')">
+                  {{ otpAvailable() ? 'Mit Authenticator-App aktivieren' : '2FA aktivieren' }}
+                </button>
+              }
+              @if (otpAvailable()) {
+                <button hlmBtn type="submit" [variant]="totpAvailable() ? 'outline' : 'default'" [disabled]="loading()" (click)="enableMethod.set('otp')">
+                  {{ totpAvailable() ? 'Per E-Mail-Code aktivieren' : '2FA aktivieren' }}
+                </button>
+              }
+            </div>
           </form>
         }
 

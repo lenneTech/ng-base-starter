@@ -3,30 +3,41 @@
     <div class="flex flex-col items-center gap-2">
       <ng-icon name="lucideShieldCheck" size="3rem" class="text-primary" aria-hidden="true" />
       <h1 class="text-xl font-semibold">Zwei-Faktor-Authentifizierung</h1>
-      <p class="text-center text-sm text-muted-foreground">
-        {{ useBackupCode() ? 'Gib einen deiner Backup-Codes ein' : 'Gib den 6-stelligen Code aus deiner Authenticator-App ein' }}
-      </p>
+      <p class="text-center text-sm text-muted-foreground">{{ hint() }}</p>
     </div>
 
-    <form [formRoot]="codeForm" class="flex flex-col gap-4">
-      <lt-form-field for="two-factor-code" [label]="useBackupCode() ? 'Backup-Code' : 'Authentifizierungscode'" [error]="fieldError(codeForm.code)">
-        <input
-          hlmInput
-          id="two-factor-code"
-          class="text-center font-mono text-lg tracking-widest"
-          autocomplete="one-time-code"
-          [attr.inputmode]="useBackupCode() ? 'text' : 'numeric'"
-          [placeholder]="useBackupCode() ? 'Backup-Code eingeben' : '000000'"
-          [formField]="codeForm.code"
-          aria-describedby="two-factor-code-error"
-        />
-      </lt-form-field>
-      <button hlmBtn type="submit" class="w-full" [disabled]="loading()">Verifizieren</button>
-    </form>
+    @if (awaitingOtp()) {
+      <button hlmBtn type="button" class="w-full" [disabled]="sendingOtp()" (click)="sendOtp()">Code per E-Mail senden</button>
+    } @else {
+      <form [formRoot]="codeForm" class="flex flex-col gap-4">
+        <lt-form-field for="two-factor-code" [label]="codeLabel()" [error]="fieldError(codeForm.code)">
+          <input
+            #codeInput
+            hlmInput
+            id="two-factor-code"
+            class="text-center font-mono text-lg tracking-widest"
+            autocomplete="one-time-code"
+            [attr.inputmode]="useBackupCode() ? 'text' : 'numeric'"
+            [placeholder]="useBackupCode() ? 'Backup-Code eingeben' : '000000'"
+            [formField]="codeForm.code"
+            aria-describedby="two-factor-code-error"
+          />
+        </lt-form-field>
+        <button hlmBtn type="submit" class="w-full" [disabled]="loading()">Verifizieren</button>
+      </form>
+    }
 
     <div class="flex flex-col items-center gap-2">
+      @if (!useBackupCode() && method() === 'otp' && otpSent()) {
+        <button hlmBtn variant="link" type="button" [disabled]="sendingOtp()" (click)="sendOtp()">Code erneut senden</button>
+      }
+      @if (!useBackupCode() && otherMethod(); as other) {
+        <button hlmBtn variant="link" type="button" [disabled]="sendingOtp()" (click)="switchMethod(other)">
+          {{ other === 'otp' ? 'Code per E-Mail senden' : 'Authenticator-Code verwenden' }}
+        </button>
+      }
       <button hlmBtn variant="link" type="button" (click)="toggleBackupCode()">
-        {{ useBackupCode() ? 'Authenticator-Code verwenden' : 'Backup-Code verwenden' }}
+        {{ useBackupCode() ? (method() === 'otp' ? 'E-Mail-Code verwenden' : 'Authenticator-Code verwenden') : 'Backup-Code verwenden' }}
       </button>
       <a routerLink="/auth/login" class="text-sm text-muted-foreground hover:text-primary">Zurück zur Anmeldung</a>
     </div>

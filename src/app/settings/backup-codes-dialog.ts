@@ -60,7 +60,13 @@ export class BackupCodesDialog {
     try {
       const { data, error } = await this.auth.twoFactor.generateBackupCodes({ password });
       if (error) {
-        this.toast.show({ color: 'error', description: this.errorText(error?.message, 'Backup-Codes konnten nicht generiert werden'), title: 'Fehler' });
+        // With 2FA on, TWO_FACTOR_NOT_ENABLED means there are no backup codes to replace: an account that turned the code
+        // by e-mail on without backup codes has none.
+        const description =
+          error.code === 'TWO_FACTOR_NOT_ENABLED'
+            ? 'Für dein Konto gibt es keine Backup-Codes. Du meldest dich mit dem Code aus der E-Mail an.'
+            : this.errorText(error.message, 'Backup-Codes konnten nicht generiert werden');
+        this.toast.show({ color: 'error', description, title: 'Fehler' });
         return undefined;
       }
       this.backupCodes.set((data as { backupCodes?: string[] } | null | undefined)?.backupCodes ?? []);

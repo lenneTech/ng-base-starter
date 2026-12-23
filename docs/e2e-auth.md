@@ -258,6 +258,26 @@ from before brings it along, reloads `/app` and expects the cookie gone while th
 ng-base 22.2.2 (the stale cookie stays), green with 22.3.0. It skips against an API that reports JWT on, except with
 `E2E_SESSION_CASE=no-jwt`, which the `e2e-auth` job sets for its cookie suite: there it fails instead.
 
+### Sign-in codes by e-mail (`auth-two-factor-otp.spec.ts`)
+
+nest-server 12.20.1 can mail a sign-in code as the second factor (`betterAuth.twoFactor.otp`), off unless configured.
+Switch it on in the environment of the start command:
+
+```bash
+NSC__BETTER_AUTH__TWO_FACTOR__OTP__ENABLED=true PLAYWRIGHT=true npm run start > /tmp/nest-server.log 2>&1 &
+```
+
+Check it with `curl -s localhost:3000/iam/features`: `twoFactorMethods` lists `otp`. The spec skips without it. It
+turns the code on in `/app/settings/security` (backup codes in the answer appear in the dialog), signs out, has the
+code sent on `/auth/2fa`, is refused with a wrong code and gets in with the right one, and checks that a user with an
+authenticator app is offered no code by e-mail (nest-server mails them none). The codes come from the API log, like
+the verification links: a local API without SMTP prints `[TWO-FACTOR CODE] User: <masked>, UserKey: <16 hex>, Code:
+<digits>`, and `findTwoFactorCodes()` matches the `UserKey`.
+
+With both methods on, the security page names its buttons "Mit Authenticator-App aktivieren" and "Per E-Mail-Code
+aktivieren" instead of "2FA aktivieren". `auth-lifecycle` and `auth-feature-order` take the name from
+`totpEnableButtonName(features)` (`helpers/sign-in.ts`), so the whole suite runs against such an API as well.
+
 ## Configuration scenarios
 
 The suite detects the live configuration via `GET /iam/features` and adapts — it skips steps
@@ -307,8 +327,9 @@ Effect: sign-in returns a JWT in the body and sets no cookie; the app sends it a
 Until nest-server 12.7.0 the API answers CORS with a wildcard in this mode, which browsers refuse for
 the app's credentialed cross-origin requests: run the app same-origin through its `/api` proxy
 (`NG_PUBLIC_API_PROXY=true`). The `e2e-auth` job in `.github/workflows/test.yml` runs the whole suite
-twice, in scenario 1 and then in scenario 3 (proxy) against the same database, and three specs in scenario 5
-between them.
+twice, in scenario 1 and then in scenario 3 (proxy) against the same database, three specs in scenario 5
+between them, and at the end `auth-two-factor-otp.spec.ts` against the API with sign-in codes by e-mail (section
+"Sign-in codes by e-mail" above).
 
 Steps 4 and 7 switch 2FA on and off. Since nest-server 12.11.0 a JWT is bound to its session, and
 both switches replace the session, so after each one the spec asks `GET /iam/get-session` with the

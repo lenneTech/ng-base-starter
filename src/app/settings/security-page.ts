@@ -11,6 +11,7 @@ import QRCode from 'qrcode';
 
 import { errorText } from '../shared/error-text';
 import { fieldError } from '../shared/field-error';
+import { apiOffersTwoFactorMethod } from '../shared/two-factor-methods';
 import { BackupCodesDialog } from './backup-codes-dialog';
 import { confirmPasswordSchema, type PasswordModel, totpCodeSchema, type TotpCodeModel } from './security-schemas';
 import { totpSecretOf } from './two-factor-setup';
@@ -24,6 +25,9 @@ import { totpSecretOf } from './two-factor-setup';
  * false`). The endpoints behind them answer 404 there, so "2FA aktivieren" and "Passkey hinzufügen" would fail on every
  * click. Only an explicit `false` hides a section: without the field (an older API) it stays. The features are fetched
  * during SSR, so the server HTML already leaves the sections out.
+ *
+ * 2FA turns on with a code from an authenticator app or, where the API lists `otp` in `twoFactorMethods` (nest-server
+ * 12.20.1 with `betterAuth.twoFactor.otp`), with a code by e-mail: on at once, without a QR code or a code to confirm.
  */
 @Component({
   imports: [DatePipe, FormField, FormRoot, HlmBadge, HlmButton, HlmCardImports, HlmInput, LtFormField, LtNotice, LtPasswordInput, NgIcon],
@@ -56,6 +60,18 @@ export class SecurityPage {
   protected readonly passkeyAvailable = computed(() => this.auth.features()['passkey'] !== false);
   /** Sign-in through providers alone: the provider's account holds the second factor, not this one. */
   protected readonly providersOnly = computed(() => this.auth.features()['emailAndPassword'] === false);
+  /**
+   * Codes from an authenticator app, unless the API leaves them out of `twoFactorMethods` (`betterAuth.twoFactor.totp:
+   * false`, nest-server 12.20.1). An API without the list offers them alone.
+   */
+  protected readonly totpAvailable = computed(() => apiOffersTwoFactorMethod(this.auth.features()['twoFactorMethods'], 'totp'));
+  /** Codes by e-mail, while the API lists them (`betterAuth.twoFactor.otp`, nest-server 12.20.1). */
+  protected readonly otpAvailable = computed(() => apiOffersTwoFactorMethod(this.auth.features()['twoFactorMethods'], 'otp'));
+  /**
+   * The way the "2FA aktivieren" form turns 2FA on where the API offers both. Each submit button sets it on click, which
+   * comes before the submit; Enter in the password field clicks the first one.
+   */
+  protected readonly enableMethod = signal<'otp' | 'totp'>('totp');
 
   protected readonly passkeys = signal<LtPasskey[]>([]);
   protected readonly passkeyLoading = signal(false);
@@ -117,6 +133,10 @@ export class SecurityPage {
   private async enable2FA(password: string): Promise<undefined> {
     this.loading.set(true);
     try {
+      if (!this.totpAvailable() || (this.otpAvailable() && this.enableMethod() === 'otp')) {
+        await this.enableEmailCodes(password);
+        return undefined;
+      }
       const { data, error } = await this.auth.twoFactor.enable({ password });
       if (error || !data?.totpURI) {
         this.toast.show({ color: 'error', description: this.errorText(error?.message, '2FA konnte nicht aktiviert werden'), title: 'Fehler' });
@@ -137,6 +157,28 @@ export class SecurityPage {
       this.loading.set(false);
     }
     return undefined;
+  }
+
+  /**
+   * Turns 2FA on with codes by e-mail. The API switches it on at once and answers `{ method: 'otp' }`; ng-base then
+   * stores the user with `twoFactorEnabled: true`, so nothing is confirmed with a code here. Backup codes in the answer
+   * are shown as after the authenticator app's setup.
+   */
+  private async enableEmailCodes(password: string): Promise<void> {
+    const { data, error } = await this.auth.twoFactor.enable({ method: 'otp', password });
+    if (error || data?.method !== 'otp') {
+      this.toast.show({ color: 'error', description: this.errorText(error?.message, '2FA konnte nicht aktiviert werden'), title: 'Fehler' });
+      return;
+    }
+    this.enableForm().reset({ password: '' });
+    this.toast.show({ color: 'success', description: 'Ab jetzt schicken wir dir bei jeder Anmeldung einen Code an deine E-Mail-Adresse.', title: '2FA aktiviert' });
+    // nest-server 12.20.1 sends backup codes when the account has none yet; Better Auth alone sends none.
+    const codes = data.backupCodes ?? [];
+    if (codes.length > 0) {
+      await this.openBackupCodes(codes);
+    }
+    // The form that held the focus is gone once 2FA is on.
+    this.twoFactorTitle()?.nativeElement.focus();
   }
 
   private async verifyTotp(code: string): Promise<undefined> {

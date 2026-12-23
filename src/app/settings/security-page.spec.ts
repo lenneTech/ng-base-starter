@@ -14,6 +14,12 @@
  * The provider-only case cannot run against a real API in E2E: nobody can sign in there without a real provider round
  * trip. The page with both factors on is walked by `tests/e2e/auth-comprehensive.spec.ts`.
  *
+ * And it pins the code by e-mail (nest-server 12.20.1 with `betterAuth.twoFactor.otp`): while `/iam/features` lists `otp`
+ * in `twoFactorMethods`, the page offers to turn 2FA on with it, through `auth.twoFactor.enable({ method: 'otp' })`,
+ * which ng-base answers by storing the user with 2FA on. Without `totp` in the list (`betterAuth.twoFactor.totp: false`)
+ * the authenticator app is not offered. No QR code and no code to confirm; the backup codes appear when the answer
+ * carries them.
+ *
  * It also pins that the 2FA setup works without scanning: the QR code has a name for screen readers, and the key stands
  * under it as text (`two-factor-setup.ts`), for whoever cannot scan it. Step 4 of `tests/e2e/auth-lifecycle.spec.ts`
  * checks the same against a real API.
@@ -46,6 +52,9 @@ async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
 async function renderPage(features: Record<string, unknown>, enableAnswer: unknown = { data: null, error: null }, { twoFactorEnabled = false } = {}) {
   const list = vi.fn(async () => ({ data: [], error: null }));
   const enable = vi.fn(async () => enableAnswer);
+  // The backup-codes dialog closes at once.
+  const open = vi.fn(() => ({ closed: Promise.resolve(undefined) }));
+  const toasts: { color?: string; description?: string; title?: string }[] = [];
   const verifyTotp = vi.fn(async () => ({ data: { status: true }, error: null }));
   TestBed.configureTestingModule({
     providers: [
@@ -63,16 +72,17 @@ async function renderPage(features: Record<string, unknown>, enableAnswer: unkno
         },
       },
       { provide: LtErrorTranslationService, useValue: { translateError: (message: string) => message } },
-      // The backup-codes dialog after a verification closes at once.
-      { provide: LtOverlayService, useValue: { open: vi.fn(() => ({ closed: Promise.resolve(undefined) })) } },
-      { provide: LtToastService, useValue: { show: vi.fn(() => true) } },
+      { provide: LtOverlayService, useValue: { open } },
+      { provide: LtToastService, useValue: { show: vi.fn((toast: { color?: string; description?: string; title?: string }) => toasts.push(toast) > 0) } },
     ],
   });
   const fixture = TestBed.createComponent(SecurityPage);
   await settle(fixture);
   const root = fixture.nativeElement as HTMLElement;
   const text = (): string => root.textContent?.replace(/\s+/g, ' ') ?? '';
+  const buttons = (): string[] => [...root.querySelectorAll('button')].map((button) => button.textContent?.trim() ?? '');
   return {
+    buttons,
     /** Clicks the button with this label. */
     click: async (label: string) => {
       const button = [...root.querySelectorAll<HTMLButtonElement>('button')].find((candidate) => candidate.textContent?.trim() === label);
@@ -95,6 +105,22 @@ async function renderPage(features: Record<string, unknown>, enableAnswer: unkno
       root.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
       await settle(fixture);
     },
+    /** Confirms the password and turns 2FA on with the submit button of this label. */
+    enableWith: async (label: string, password: string) => {
+      const input = root.querySelector<HTMLInputElement>('input#enable-2fa-password');
+      if (!input) {
+        throw new Error('password input missing');
+      }
+      input.value = password;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle(fixture);
+      const button = [...root.querySelectorAll<HTMLButtonElement>('button[type="submit"]')].find((candidate) => candidate.textContent?.trim() === label);
+      if (!button) {
+        throw new Error(`submit button "${label}" missing (buttons: ${buttons().join(', ')})`);
+      }
+      button.click();
+      await settle(fixture);
+    },
     /** Types into the input with this id. */
     fill: async (id: string, value: string) => {
       const input = root.querySelector<HTMLInputElement>(`input#${id}`);
@@ -110,8 +136,10 @@ async function renderPage(features: Record<string, unknown>, enableAnswer: unkno
     /** The text of the hint above the sections, or null without one. */
     hint: () => root.querySelector('lt-notice')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
     list,
+    open,
     root,
     text,
+    toasts,
     verifyTotp,
   };
 }
@@ -239,5 +267,89 @@ describe('SecurityPage: the form to switch 2FA off', () => {
 
     expect(page.root.querySelector<HTMLInputElement>('input#disable-2fa-password')?.value).toBe('');
     expect(page.text()).not.toContain('Passwort ist erforderlich');
+  });
+});
+
+describe('SecurityPage: turning 2FA on with the code by e-mail', () => {
+  const totpEnabled = { data: { backupCodes: ['abc-123'], method: 'totp', totpURI: TOTP_URI }, error: null };
+  const qrCode = (root: HTMLElement) => root.querySelector('[aria-label="QR-Code für die Authenticator-App"]');
+
+  it('offers both ways while the API lists both', async () => {
+    const page = await renderPage({ twoFactor: true, twoFactorMethods: ['otp', 'totp'] });
+
+    expect(page.buttons()).toContain('Mit Authenticator-App aktivieren');
+    expect(page.buttons()).toContain('Per E-Mail-Code aktivieren');
+    expect(page.buttons()).not.toContain('2FA aktivieren');
+    expect(page.text()).toContain('Den Code bei der Anmeldung bekommst du aus einer Authenticator-App oder jedes Mal per E-Mail.');
+  });
+
+  it.each([
+    ['lists the authenticator app alone', { twoFactor: true, twoFactorMethods: ['totp'] }],
+    ['reports no list (before 12.20.1)', { twoFactor: true }],
+  ])('keeps the single "2FA aktivieren" for the authenticator app while the API %s', async (_label, features) => {
+    const page = await renderPage(features);
+
+    expect(page.buttons()).toContain('2FA aktivieren');
+    expect(page.buttons()).not.toContain('Per E-Mail-Code aktivieren');
+    expect(page.text()).not.toContain('per E-Mail');
+  });
+
+  it('turns 2FA on with method otp, without a QR code or a code to confirm', async () => {
+    const page = await renderPage({ twoFactor: true, twoFactorMethods: ['otp', 'totp'] }, { data: { method: 'otp' }, error: null });
+
+    await page.enableWith('Per E-Mail-Code aktivieren', 'Passwort123!');
+
+    expect(page.enable).toHaveBeenCalledWith({ method: 'otp', password: 'Passwort123!' });
+    expect(qrCode(page.root)).toBeNull();
+    expect(page.root.querySelector('input#totp-code')).toBeNull();
+    expect(page.open).not.toHaveBeenCalled();
+    expect(page.toasts.at(-1)).toEqual({
+      color: 'success',
+      description: 'Ab jetzt schicken wir dir bei jeder Anmeldung einen Code an deine E-Mail-Adresse.',
+      title: '2FA aktiviert',
+    });
+    expect(page.root.querySelector<HTMLInputElement>('input#enable-2fa-password')?.value).toBe('');
+  });
+
+  it('shows the backup codes when the answer carries them', async () => {
+    const page = await renderPage({ twoFactor: true, twoFactorMethods: ['otp'] }, { data: { backupCodes: ['abc-123', 'def-456'], method: 'otp' }, error: null });
+
+    await page.enableWith('2FA aktivieren', 'Passwort123!');
+
+    expect(page.open).toHaveBeenCalledWith(expect.anything(), { data: { initialCodes: ['abc-123', 'def-456'] } });
+  });
+
+  it('still sets up the authenticator app from its own button', async () => {
+    const page = await renderPage({ twoFactor: true, twoFactorMethods: ['otp', 'totp'] }, totpEnabled);
+
+    await page.enableWith('Mit Authenticator-App aktivieren', 'Passwort123!');
+
+    expect(page.enable).toHaveBeenCalledWith({ password: 'Passwort123!' });
+    expect(qrCode(page.root)).not.toBeNull();
+  });
+
+  it('offers the e-mail code alone, without the authenticator app, while the API lists only otp', async () => {
+    // `betterAuth.twoFactor.totp: false`: enable without `method` is refused there.
+    const page = await renderPage({ twoFactor: true, twoFactorMethods: ['otp'] }, { data: { method: 'otp' }, error: null });
+
+    expect(page.buttons()).toContain('2FA aktivieren');
+    expect(page.buttons()).not.toContain('Mit Authenticator-App aktivieren');
+    expect(page.text()).toContain('Bei jeder Anmeldung schicken wir dir einen Code per E-Mail.');
+    expect(page.text()).not.toContain('Authenticator');
+
+    await page.enableWith('2FA aktivieren', 'Passwort123!');
+
+    expect(page.enable).toHaveBeenCalledWith({ method: 'otp', password: 'Passwort123!' });
+  });
+
+  it.each([
+    ['refuses', { data: null, error: { code: 'INVALID_PASSWORD', message: 'Invalid password', status: 400 } }],
+    ['answers without the method', { data: { status: true }, error: null }],
+  ])('shows German text when the API %s', async (_label, answer) => {
+    const page = await renderPage({ twoFactor: true, twoFactorMethods: ['otp'] }, answer);
+
+    await page.enableWith('2FA aktivieren', 'falsch');
+
+    expect(page.toasts.at(-1)).toEqual({ color: 'error', description: '2FA konnte nicht aktiviert werden', title: 'Fehler' });
   });
 });

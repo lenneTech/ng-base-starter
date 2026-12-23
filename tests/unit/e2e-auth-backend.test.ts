@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_FEATURES, findVerificationToken, parseFeatures } from '../e2e/helpers/auth-backend';
+import { DEFAULT_FEATURES, findTwoFactorCodes, findVerificationToken, parseFeatures } from '../e2e/helpers/auth-backend';
 
 /**
  * The e2e auth helper's two pure functions.
@@ -136,6 +136,41 @@ describe('findVerificationToken with a UserKey (nest-server 12.6.0+)', () => {
   });
 });
 
+describe('findTwoFactorCodes (nest-server 12.20.1+)', () => {
+  // nest-server's keys for the two addresses, spelled out like the ones of findVerificationToken above.
+  const KEY_A = '2ca85939294aefb0';
+  const KEY_OTHER = 'a37c7e8ee65c7546';
+
+  function codeLine(userKey: string, code: string): string {
+    return `[TWO-FACTOR CODE] User: a***@test.com, UserKey: ${userKey}, Code: ${code}\n`;
+  }
+
+  it('returns the codes of the address, the freshest last', () => {
+    const log = codeLine(KEY_A, '111111') + codeLine(KEY_OTHER, '222222') + codeLine(KEY_A, '333333');
+
+    expect(findTwoFactorCodes(log, 'a@test.com')).toEqual(['111111', '333333']);
+  });
+
+  it('never returns a code keyed to another address', () => {
+    expect(findTwoFactorCodes(codeLine(KEY_OTHER, '222222'), 'a@test.com')).toEqual([]);
+  });
+
+  it('builds the key from the trimmed, lower-cased address, as nest-server does', () => {
+    expect(findTwoFactorCodes(codeLine(KEY_A, '123456'), '  A@Test.com ')).toEqual(['123456']);
+  });
+
+  it('reads codes longer than six digits', () => {
+    // `betterAuth.twoFactor.otp.digits` goes up to 10.
+    expect(findTwoFactorCodes(codeLine(KEY_A, '0123456789'), 'a@test.com')).toEqual(['0123456789']);
+  });
+
+  it('leaves the other auth lines alone, which carry a UserKey too', () => {
+    const log = `[PASSWORD RESET] User: a***@test.com, UserKey: ${KEY_A}, URL: https://app.test/auth/reset-password?token=123456\n`;
+
+    expect(findTwoFactorCodes(log, 'a@test.com')).toEqual([]);
+  });
+});
+
 describe('parseFeatures', () => {
   it('keeps the defaults for keys the backend omitted', () => {
     // A backend that predates a flag must not read as "flag is false" — that silently SKIPS
@@ -151,6 +186,12 @@ describe('parseFeatures', () => {
     // The one flag whose default is off: before nest-server 12.6.0 the endpoint does not exist.
     expect(parseFeatures({ enabled: true }).resendVerificationByToken).toBe(false);
     expect(parseFeatures({ enabled: true, resendVerificationByToken: true }).resendVerificationByToken).toBe(true);
+  });
+
+  it('reads the second factors as the authenticator app alone on a backend that predates the list', () => {
+    // Before nest-server 12.20.1 there were no codes by e-mail.
+    expect(parseFeatures({ enabled: true }).twoFactorMethods).toEqual(['totp']);
+    expect(parseFeatures({ enabled: true, twoFactorMethods: ['otp', 'totp'] }).twoFactorMethods).toEqual(['otp', 'totp']);
   });
 
   it.each([
