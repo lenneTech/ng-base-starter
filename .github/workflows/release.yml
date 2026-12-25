@@ -21,7 +21,8 @@ jobs:
       - name: Create release notes
         run: diff --changed-group-format='%>' --unchanged-group-format='' <( git show HEAD~1:CHANGELOG.md; echo ) <( cat CHANGELOG.md; echo ) > RELEASE_NOTES.md || true
 
-      - uses: ncipollo/release-action@v1
-        with:
-          bodyFile: 'RELEASE_NOTES.md'
-          token: ${{ secrets.GITHUB_TOKEN }}
+      # The preinstalled GitHub CLI instead of a third-party action: this job can write to the repository.
+      - name: GitHub release
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file RELEASE_NOTES.md
+        env:
+          GH_TOKEN: ${{ github.token }}
