@@ -3,6 +3,18 @@
 All notable changes to this project are documented in this file. The 14.x line (Angular 14, `@nguniversal`, Bootstrap) ends
 with version 14.34.0 at commit `7b85967` (last tag `v14.0.1`); its history stays in Git.
 
+### [22.3.3](https://github.com/lenneTech/ng-base-starter/compare/v22.3.2...v22.3.3) (2026-12-25)
+
+### Highlights for adopters
+
+- **Maintenance release, no action needed:** `@lenne.tech/ng-base` 22.3.3 carries the same library code as 22.3.2. Apps take it over with `"@lenne.tech/ng-base": "22.3.3"` and `pnpm install`.
+- **Dependencies:** better-auth and `@better-auth/passkey` 1.7.31 (in step with nest-server-starter 12.22.1), `@angular/cdk` 22.3.5 and a refresh within the existing ranges. Held on purpose: Playwright 1.65.2 (lt-monorepo's CI image is pinned to it), mongodb 7 (nest-server asks for `<8`), TypeScript 6.0.3 (Angular 22.3 requires `>=6.0 <6.1`).
+
+### Build System
+
+- **deps:** pin @lenne.tech/ng-base 22.3.3, Angular CDK 22.3.5 ([117da30](https://github.com/lenneTech/ng-base-starter/commit/117da3064c9040d6ee39622544a9bd7979c6ed2c))
+- **deps:** better-auth and @better-auth/passkey 1.7.31, lockfile refresh ([7ff76a8](https://github.com/lenneTech/ng-base-starter/commit/7ff76a841e31e4083fe080e66b1de45eb144847e))
+
 ### [22.3.2](https://github.com/lenneTech/ng-base-starter/compare/v22.3.1...v22.3.2) (2026-12-23)
 
 ### Highlights for adopters
