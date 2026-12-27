@@ -54,6 +54,28 @@ passing on what a client sent. `tests/e2e/ssr-proxy-headers.spec.ts` pins both. 
 proxy rewrites `Host` to an internal name sets `NG_TRUST_PROXY_HEADERS=x-forwarded-proto`, so
 `Host` stays the only host SSR sees.
 
+## Compression
+
+`src/server/compression.ts` decides what leaves the server compressed:
+
+| Answer                               | Compressed                                                      |
+| ------------------------------------ | --------------------------------------------------------------- |
+| JavaScript, CSS, SVG                 | always, from the `.br` and `.gz` copies `pnpm run build` writes |
+| HTML of a public page                | per request, Brotli or gzip                                     |
+| HTML with a session or personal link | **never**                                                       |
+| API answers through the `/api` proxy | never by this server                                            |
+
+The exception is there because of BREACH: when a compressed page holds a secret next to text from the request, its
+size tells an attacker how much of the secret they guessed. So a page counts as public only when all of this is true:
+
+- the path is not below `/app`, `/auth` or `/admin`,
+- the request carries no cookie except the display settings (`lt-color-mode`, `sidebar_state`). Every other cookie counts
+  as a session, so a new session cookie needs no entry here; a harmless new cookie goes into `HARMLESS_COOKIES`,
+- no query parameter is named like a secret (`token`, `code`, `key`, `password` and the like).
+
+A public page with a secret in its **path** (`/invite/<token>`) is the one case the server cannot see. Exclude it in
+`isPublicHtmlRequest()` when a project adds one.
+
 ## Checking them by hand
 
 Three ways to measure this wrong, all of them observed:

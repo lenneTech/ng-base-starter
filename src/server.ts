@@ -7,9 +7,10 @@ import { join } from 'node:path';
 
 import { version } from '../package.json';
 import { resolveAllowedHosts } from './server/allowed-hosts';
+import { compressPublicHtml, precompressedAssets } from './server/compression';
 import { resolveListenAddress } from './server/listen-address';
 import { dropUntrustedProxyHeaders, resolveTrustProxyHeaders } from './server/proxy-headers';
-import { buildRobotsTxt, buildSitemapXml, robotsTagFor } from './server/seo-routes';
+import { buildArdManifest, buildLlmsTxt, buildRobotsTxt, buildSitemapXml, robotsTagFor } from './server/seo-routes';
 import { starterRuntimeConfig } from './server/starter-runtime-config';
 
 /**
@@ -19,10 +20,12 @@ import { starterRuntimeConfig } from './server/starter-runtime-config';
  * - security headers on every response (no CSP by design, see `docs/security-headers.md`), `x-powered-by` off;
  * - `GET /api/build-identity` for the drift check on `/app/admin/system`;
  * - `POST /_bug-lt/report` for the bug.lt reporter outside production (`ltBugReport()`, Linear credentials server-only);
- * - robots.txt, sitemap.xml and `X-Robots-Tag` for `/app`, `/auth`, `/admin` (`src/server/seo-routes.ts`);
+ * - robots.txt, sitemap.xml, llms.txt, `/.well-known/ard.json` and `X-Robots-Tag` for `/app`, `/auth`, `/admin` (`src/server/seo-routes.ts`);
  * - the `/api/*` proxy to the API, only with `NG_PUBLIC_API_PROXY=true` (classic local mode);
  * - behind the reverse proxy, SSR believes `X-Forwarded-Host` (checked against the allowed hosts) and
  *   `X-Forwarded-Proto`, and the other forwarded headers are dropped before rendering (`src/server/proxy-headers.ts`);
+ * - JavaScript, CSS and SVG sent from the `.br`/`.gz` copies the build wrote, HTML compressed only where it can hold no
+ *   secret: public path, no session, no token in the link (`src/server/compression.ts`);
  * - every other request rendered by Angular with the `NG_*` runtime config of THIS request: handed to SSR as request
  *   context and written into the HTML as `<script id="ng-runtime-config">` (client-rendered routes too), HTML marked
  *   `Cache-Control: private, no-cache` + `Vary: Cookie`.
@@ -68,9 +71,24 @@ app.get('/sitemap.xml', (_req, res) => {
   res.type('application/xml').send(buildSitemapXml({ siteUrl: process.env['NG_PUBLIC_SITE_URL'] }));
 });
 
+/** The files AI assistants read; 404 on a stage that must not be indexed, as robots.txt closes it. */
+app.get('/llms.txt', (_req, res) => {
+  const body = buildLlmsTxt({ appEnv: process.env['NG_PUBLIC_APP_ENV'], siteUrl: process.env['NG_PUBLIC_SITE_URL'] });
+  res
+    .status(body ? 200 : 404)
+    .type('text/plain')
+    .send(body ?? 'Not Found');
+});
+
+app.get('/.well-known/ard.json', (_req, res) => {
+  const manifest = buildArdManifest({ appEnv: process.env['NG_PUBLIC_APP_ENV'], siteUrl: process.env['NG_PUBLIC_SITE_URL'] });
+  res.status(manifest ? 200 : 404).json(manifest ?? { error: 'Not Found' });
+});
+
 app.use(ltApiProxy());
 
-/** Static files from /browser (hashed bundles, `public/`). */
+/** Static files from /browser (hashed bundles, `public/`), compressed where the build wrote a `.br`/`.gz` copy. */
+app.use(precompressedAssets(browserDistFolder));
 app.use(
   express.static(browserDistFolder, {
     maxAge: '1y',
@@ -84,6 +102,9 @@ app.use((req, _res, next) => {
   dropUntrustedProxyHeaders(req.headers, trustProxyHeaders);
   next();
 });
+
+/** Public pages only; never a page with a session (`src/server/compression.ts`). */
+app.use(compressPublicHtml());
 
 /** Everything else is rendered by Angular, with the runtime config of this request. */
 app.use(

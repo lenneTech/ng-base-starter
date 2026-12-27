@@ -8,3 +8,6 @@ export const SHIM_SOURCE: string;
 
 /** Writes the shim into `<outputDir>/server/` and returns its path; throws when `server.mjs` is missing. */
 export function writeServerShim(outputDir: string): string;
+
+/** Writes `<file>.br` and `<file>.gz` for every text file of 1 KB or more below `dir`; returns how many files got copies. */
+export function precompressAssets(dir: string): number;

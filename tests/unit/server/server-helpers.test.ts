@@ -4,10 +4,11 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { SITE_DESCRIPTION, SITE_NAME } from '../../../src/app/shared/site';
 import { resolveAllowedHosts } from '../../../src/server/allowed-hosts';
 import { resolveListenAddress } from '../../../src/server/listen-address';
 import { dropUntrustedProxyHeaders, resolveTrustProxyHeaders } from '../../../src/server/proxy-headers';
-import { buildRobotsTxt, buildSitemapXml, isNoindexPath, NOINDEX_VALUE, robotsTagFor } from '../../../src/server/seo-routes';
+import { buildArdManifest, buildLlmsTxt, buildRobotsTxt, buildSitemapXml, isNoindexPath, NOINDEX_VALUE, PUBLIC_PAGES, robotsTagFor } from '../../../src/server/seo-routes';
 import { starterRuntimeConfig } from '../../../src/server/starter-runtime-config';
 
 describe('starterRuntimeConfig (the starter values next to ng-base runtime config)', () => {
@@ -157,5 +158,43 @@ describe('robots and sitemap', () => {
 
   it('renders an empty urlset without a site URL instead of relative or guessed URLs', () => {
     expect(buildSitemapXml({ siteUrl: '' })).not.toContain('<url>');
+  });
+});
+
+describe('llms.txt and ard.json (what AI assistants read)', () => {
+  const live = { appEnv: 'production', siteUrl: 'https://example.com/path' };
+
+  it('names the site and links the public pages of the sitemap, absolute to the site URL', () => {
+    const text = buildLlmsTxt(live) ?? '';
+    expect(text.startsWith(`# ${SITE_NAME}\n\n> ${SITE_DESCRIPTION}\n`)).toBe(true);
+    for (const page of PUBLIC_PAGES) {
+      expect(text).toContain(`- [${page.title}](https://example.com${page.path}): ${page.description}`);
+      expect(buildSitemapXml(live)).toContain(`<loc>https://example.com${page.path}</loc>`);
+    }
+  });
+
+  it('never lists a private page', () => {
+    const pages = ['/preise', '/app', '/auth/login'].map((path) => ({ description: 'Text.', path, title: path }));
+    const text = buildLlmsTxt({ ...live, pages }) ?? '';
+    expect(text).toContain('https://example.com/preise');
+    expect(text).not.toMatch(/\/(?:app|auth)/);
+  });
+
+  it('points the catalog to llms.txt', () => {
+    expect(buildArdManifest(live)).toMatchObject({
+      entries: [{ displayName: SITE_NAME, identifier: 'urn:air:example.com:overview', type: 'text/plain', url: 'https://example.com/llms.txt' }],
+      specVersion: '1.0',
+    });
+  });
+
+  it('gives nothing on a stage that must not be indexed, and nothing without a valid site URL', () => {
+    for (const options of [
+      { appEnv: 'test', siteUrl: 'https://test.example.com' },
+      { appEnv: 'production', siteUrl: '' },
+      { appEnv: undefined, siteUrl: 'keine-url' },
+    ]) {
+      expect(buildLlmsTxt(options)).toBeNull();
+      expect(buildArdManifest(options)).toBeNull();
+    }
   });
 });

@@ -106,7 +106,7 @@ in `src/core/VENDOR.md`; project-specific code stays outside `src/core/`.
 ```
 src/
   main.ts, main.server.ts       browser and server bootstrap
-  server.ts                     Express server: security headers, HTML no-cache, build identity, robots/sitemap,
+  server.ts                     Express server: security headers, HTML no-cache, build identity, robots/sitemap/llms.txt,
                                 NG_* runtime config, Angular engine (also the dev server's request handler)
   server/                       pure server helpers (unit-tested in tests/unit/server/)
   index.html, styles.css
@@ -294,6 +294,11 @@ Admin check: `roles` contains `admin` or `role === 'admin'`.
 - Behind the reverse proxy SSR trusts `X-Forwarded-Host` and `X-Forwarded-Proto` by default
   (`src/server/proxy-headers.ts`). Angular checks the forwarded host against the allowed hosts like `Host` (400
   otherwise); the other forwarded headers are dropped.
+- Compression happens in this server, nothing in front of it compresses (`src/server/compression.ts`): `pnpm run build`
+  writes `.br`/`.gz` copies of JavaScript, CSS and SVG, and HTML is compressed per request only where it can hold no
+  secret. A cookie other than the display settings, `/app`, `/auth`, `/admin` or a token in the query means uncompressed
+  (BREACH). A public page with a secret in its PATH (`/invite/<token>`) has to be excluded in `isPublicHtmlRequest()`;
+  never put a compressing middleware in front of the whole app.
 - Overrides and audit suppressions live in `pnpm-workspace.yaml`, each with its reason, measurement and delete
   condition. Targets are fixed versions. `check-overrides`/`check-suppressions` (part of `check`) fail an entry that
   stopped being load-bearing.

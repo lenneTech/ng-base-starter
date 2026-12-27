@@ -11,14 +11,17 @@
  *    through that path, the one Nuxt's Nitro output has. Angular names its entry
  *    `server.mjs` and only listens when it is the main module, so the shim calls the
  *    exported `startServer()` instead of re-exporting.
+ * 3. Writes a `.br` and a `.gz` copy next to every text file in `<dir>/browser`; the server
+ *    sends them (`src/server/compression.ts`). No proxy in front of the app compresses.
  *
  * Exit code: the build's, or 1 when the build output lacks `server.mjs`.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -48,6 +51,27 @@ export function writeServerShim(outputDir) {
   return shim;
 }
 
+/** Text formats worth compressing; images and fonts (`.woff2`) are compressed already. */
+const COMPRESSIBLE = /\.(?:css|ico|js|json|map|mjs|svg|txt|wasm|webmanifest|xml)$/;
+
+/** Below this size (bytes) a compressed answer saves no network packet. */
+const MIN_COMPRESS_SIZE = 1024;
+
+/** Writes `<file>.br` and `<file>.gz` for every text file below `dir`; returns how many files got copies. */
+export function precompressAssets(dir) {
+  let count = 0;
+  for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !COMPRESSIBLE.test(entry.name)) continue;
+    const file = join(entry.parentPath, entry.name);
+    const content = readFileSync(file);
+    if (content.length < MIN_COMPRESS_SIZE) continue;
+    writeFileSync(`${file}.br`, brotliCompressSync(content, { params: { [constants.BROTLI_PARAM_SIZE_HINT]: content.length } }));
+    writeFileSync(`${file}.gz`, gzipSync(content, { level: 9 }));
+    count++;
+  }
+  return count;
+}
+
 function main() {
   const outputDir = resolveOutputDir();
   const require = createRequire(import.meta.url);
@@ -59,6 +83,7 @@ function main() {
   try {
     const shim = writeServerShim(resolve(ROOT, outputDir));
     console.log(`build: wrote ${shim}`);
+    console.log(`build: compressed ${precompressAssets(resolve(ROOT, outputDir, 'browser'))} files (.br, .gz)`);
   } catch (error) {
     console.error(String(error instanceof Error ? error.message : error));
     process.exit(1);
