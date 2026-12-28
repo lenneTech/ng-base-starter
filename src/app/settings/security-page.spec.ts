@@ -24,6 +24,8 @@
  * under it as text (`two-factor-setup.ts`), for whoever cannot scan it. Step 4 of `tests/e2e/auth-lifecycle.spec.ts`
  * checks the same against a real API.
  *
+ * And a passkey is deleted only after the question that names it: without another way to sign in, the account is locked.
+ *
  * HOW
  *
  * `LtAuthService` is a fake with a `features` signal and a recording `passkey.list`; the overlay, toast and error
@@ -33,7 +35,7 @@ import { signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { LtErrorTranslationService, LtToastService } from '@lenne.tech/ng-base';
 import { LtAuthService } from '@lenne.tech/ng-base/auth';
-import { LtOverlayService } from '@lenne.tech/ng-base/ui';
+import { type LtConfirmOptions, LtOverlayService } from '@lenne.tech/ng-base/ui';
 
 import { SecurityPage } from './security-page';
 
@@ -49,8 +51,14 @@ async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
   }
 }
 
-async function renderPage(features: Record<string, unknown>, enableAnswer: unknown = { data: null, error: null }, { twoFactorEnabled = false } = {}) {
-  const list = vi.fn(async () => ({ data: [], error: null }));
+async function renderPage(
+  features: Record<string, unknown>,
+  enableAnswer: unknown = { data: null, error: null },
+  { confirmed = true, passkeys = [] as unknown[], twoFactorEnabled = false } = {},
+) {
+  const list = vi.fn(async () => ({ data: passkeys, error: null }));
+  const deletePasskey = vi.fn(async () => ({ data: null, error: null }));
+  const confirm = vi.fn(async (_options: LtConfirmOptions) => confirmed);
   const enable = vi.fn(async () => enableAnswer);
   // The backup-codes dialog closes at once.
   const open = vi.fn(() => ({ closed: Promise.resolve(undefined) }));
@@ -64,7 +72,7 @@ async function renderPage(features: Record<string, unknown>, enableAnswer: unkno
           features: signal(features),
           fetchFeatures: vi.fn(async () => features),
           is2FAEnabled: signal(twoFactorEnabled),
-          passkey: { delete: vi.fn(), list },
+          passkey: { delete: deletePasskey, list },
           registerPasskey: vi.fn(),
           setUser: vi.fn(),
           twoFactor: { disable: vi.fn(), enable, verifyTotp },
@@ -72,7 +80,7 @@ async function renderPage(features: Record<string, unknown>, enableAnswer: unkno
         },
       },
       { provide: LtErrorTranslationService, useValue: { translateError: (message: string) => message } },
-      { provide: LtOverlayService, useValue: { open } },
+      { provide: LtOverlayService, useValue: { confirm, open } },
       { provide: LtToastService, useValue: { show: vi.fn((toast: { color?: string; description?: string; title?: string }) => toasts.push(toast) > 0) } },
     ],
   });
@@ -92,6 +100,8 @@ async function renderPage(features: Record<string, unknown>, enableAnswer: unkno
       button.click();
       await settle(fixture);
     },
+    confirm,
+    deletePasskey,
     enable,
     /** Confirms the password and submits "2FA aktivieren". */
     enableTwoFactor: async (password: string) => {
@@ -351,5 +361,25 @@ describe('SecurityPage: turning 2FA on with the code by e-mail', () => {
     await page.enableWith('2FA aktivieren', 'falsch');
 
     expect(page.toasts.at(-1)).toEqual({ color: 'error', description: '2FA konnte nicht aktiviert werden', title: 'Fehler' });
+  });
+});
+
+describe('SecurityPage: deleting a passkey', () => {
+  const FEATURES = { emailAndPassword: true, passkey: true, twoFactor: true };
+  const PASSKEYS = [{ createdAt: '2026-12-01T10:00:00.000Z', id: 'pk1', name: 'MacBook' }];
+
+  it('asks first, names the passkey and marks the question as destructive', async () => {
+    const page = await renderPage(FEATURES, undefined, { confirmed: false, passkeys: PASSKEYS });
+    await page.click('Löschen');
+    expect(page.confirm).toHaveBeenCalledTimes(1);
+    expect(page.confirm.mock.calls[0]?.[0]).toMatchObject({ confirmLabel: 'Löschen', destructive: true, title: 'Passkey löschen?' });
+    expect(page.confirm.mock.calls[0]?.[0].description).toContain('„MacBook“');
+    expect(page.deletePasskey).not.toHaveBeenCalled();
+  });
+
+  it('deletes after the confirmation', async () => {
+    const page = await renderPage(FEATURES, undefined, { passkeys: PASSKEYS });
+    await page.click('Löschen');
+    expect(page.deletePasskey).toHaveBeenCalledExactlyOnceWith('pk1');
   });
 });

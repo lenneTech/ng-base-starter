@@ -293,10 +293,20 @@ export class SecurityPage {
     this.newPasskeyName.set('');
   }
 
-  protected async deletePasskey(id: string): Promise<void> {
+  protected async deletePasskey(passkey: LtPasskey): Promise<void> {
+    const confirmed = await this.overlay.confirm({
+      cancelLabel: 'Abbrechen',
+      confirmLabel: 'Löschen',
+      description: `Mit dem Passkey „${passkey.name || 'Unbenannter Passkey'}“ kannst du dich danach nicht mehr anmelden.`,
+      destructive: true,
+      title: 'Passkey löschen?',
+    });
+    if (!confirmed) {
+      return;
+    }
     this.passkeyLoading.set(true);
     try {
-      const { error } = await this.auth.passkey.delete(id);
+      const { error } = await this.auth.passkey.delete(passkey.id);
       if (error) {
         this.toast.show({ color: 'error', description: this.errorText(error?.message, 'Passkey konnte nicht gelöscht werden'), title: 'Fehler' });
         return;

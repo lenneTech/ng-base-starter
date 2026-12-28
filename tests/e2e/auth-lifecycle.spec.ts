@@ -553,6 +553,16 @@ test.describe.serial('Comprehensive Better-Auth E2E Flow', () => {
     const passkeyRow = page.getByRole('listitem').filter({ hasText: 'E2E-Fingerprint' });
     await passkeyRow.getByRole('button', { name: 'Löschen' }).click();
 
+    // The question names the passkey, and cancelling keeps it.
+    const question = page.getByRole('alertdialog', { name: 'Passkey löschen?' });
+    await expect(question).toContainText('E2E-Fingerprint');
+    await question.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(question).toBeHidden();
+    await expect(passkeyRow).toBeVisible();
+    await passkeyRow.getByRole('button', { name: 'Löschen' }).click();
+    await question.getByRole('button', { name: 'Löschen' }).click();
+    await expect(question).toBeHidden();
+
     // Verify passkey is removed
     await expect(page.getByText('E2E-Fingerprint')).not.toBeVisible({ timeout: 10000 });
     runLog('  Passkey "E2E-Fingerprint" deleted');

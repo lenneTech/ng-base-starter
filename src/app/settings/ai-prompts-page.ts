@@ -3,7 +3,7 @@ import { afterNextRender, Component, computed, DestroyRef, inject, Injector, sig
 import { LtErrorTranslationService, LtToastService } from '@lenne.tech/ng-base';
 import { type LtAiPrompt, LtAiPromptsService } from '@lenne.tech/ng-base/ai';
 import { LtAuthService } from '@lenne.tech/ng-base/auth';
-import { HlmBadge, HlmButton, HlmCardImports, HlmInput, HlmSwitch, HlmTextarea, HlmTooltip, LtFormField, LtNotice, LtSelect } from '@lenne.tech/ng-base/ui';
+import { HlmBadge, HlmButton, HlmCardImports, HlmInput, HlmSwitch, HlmTextarea, HlmTooltip, LtFormField, LtNotice, LtOverlayService, LtSelect } from '@lenne.tech/ng-base/ui';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideLoaderCircle, lucidePencil, lucidePlus, lucideSave, lucideTrash, lucideX } from '@ng-icons/lucide';
 
@@ -36,6 +36,7 @@ export class AiPromptsPage {
   private readonly document = inject(DOCUMENT);
   private readonly errors = inject(LtErrorTranslationService);
   private readonly injector = inject(Injector);
+  private readonly overlay = inject(LtOverlayService);
   private readonly toast = inject(LtToastService);
 
   protected readonly scopeOptions = PROMPT_SCOPE_OPTIONS;
@@ -125,6 +126,16 @@ export class AiPromptsPage {
   }
 
   protected async remove(prompt: LtAiPrompt): Promise<void> {
+    const confirmed = await this.overlay.confirm({
+      cancelLabel: 'Abbrechen',
+      confirmLabel: 'Löschen',
+      description: `Die Vorlage „${prompt.name}“ wird endgültig gelöscht.`,
+      destructive: true,
+      title: 'Vorlage löschen?',
+    });
+    if (!confirmed) {
+      return;
+    }
     try {
       await this.prompts.remove(prompt.id);
       this.toast.show({ color: 'success', description: 'Vorlage gelöscht.', title: 'Erfolg' });
