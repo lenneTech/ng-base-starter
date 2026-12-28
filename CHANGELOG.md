@@ -3,6 +3,32 @@
 All notable changes to this project are documented in this file. The 14.x line (Angular 14, `@nguniversal`, Bootstrap) ends
 with version 14.34.0 at commit `7b85967` (last tag `v14.0.1`); its history stays in Git.
 
+### [22.3.5](https://github.com/lenneTech/ng-base-starter/compare/v22.3.4...v22.3.5) (2026-12-28)
+
+### Highlights for adopters
+
+- **Deleting a passkey or an AI prompt asks first.** Both were gone on the first click; without another way to sign in, a deleted passkey locks the user out. An app generated earlier takes over the two pages named in the guide, and an E2E test of its own that deletes a passkey has to answer the question: [22.3.5-confirm-deletions.md](migration-guides/22.3.5-confirm-deletions.md).
+- **The backup codes dialog says when copying failed.** When the browser refused the copy, or the page ran without HTTPS, "Codes kopieren" did nothing visible. Now an error asks the user to copy the codes by hand. An app generated earlier takes over `copy()` in `src/app/settings/backup-codes-dialog.ts`.
+- **A question before unsaved input is lost** (`@lenne.tech/ng-base` 22.3.5), for pages that switch it on with `injectLtUnsavedChanges()` and `ltUnsavedChangesGuard`; no page of this starter does so yet. `LtOverlayService.choose()` asks a question with three answers. Apps take the library over as is with `"@lenne.tech/ng-base": "22.3.5"` and `pnpm install`.
+- **Dependencies:** better-auth and `@better-auth/passkey` 1.7.32 (in step with nest-server-starter 12.24.2). Held on purpose: Playwright 1.65.2 (lt-monorepo's CI image is pinned to it), mongodb 7 (nest-server asks for `<8`), TypeScript 6.0.3 (Angular 22.3 requires `>=6.0 <6.1`).
+
+### Features
+
+- **settings:** ask before deleting a passkey or an AI prompt ([4393eb2](https://github.com/lenneTech/ng-base-starter/commit/4393eb270d35b74f8cc9bf7e9bcdada8140f564f))
+
+### Bug Fixes
+
+- **settings:** say when the backup codes could not be copied ([82df66d](https://github.com/lenneTech/ng-base-starter/commit/82df66d63ac204fbc33752c08f945882f0a02930))
+
+### Build System
+
+- **deps:** pin @lenne.tech/ng-base 22.3.5 ([57d0433](https://github.com/lenneTech/ng-base-starter/commit/57d04333d82cd7059cb041688439292bbf93a707))
+- **deps:** better-auth and @better-auth/passkey 1.7.32 ([de13d6d](https://github.com/lenneTech/ng-base-starter/commit/de13d6d063ab51ffdec2c8cf27fa82e367f69cca))
+
+### Tests
+
+- **auth:** neutral example host in the app origin spec ([e160672](https://github.com/lenneTech/ng-base-starter/commit/e160672656cf6827ab1bfc3b04c49067a681339b))
+
 ### [22.3.4](https://github.com/lenneTech/ng-base-starter/compare/v22.3.3...v22.3.4) (2026-12-28)
 
 ### Highlights for adopters
