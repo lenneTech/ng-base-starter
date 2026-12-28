@@ -14,6 +14,7 @@ import {
   type LtNavigationItem,
   provideLtUiOverlayDefaults,
 } from '@lenne.tech/ng-base/ui';
+import { LtUnsavedChangesRegistry } from '@lenne.tech/ng-base/ui/provide';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideClipboardList, lucideCode, lucideLogIn, lucideLogOut, lucideSettings, lucideShield, lucideSparkles } from '@ng-icons/lucide';
 
@@ -47,6 +48,7 @@ export class DefaultLayout {
   private readonly aiStatus = inject(LtAiStatusService);
   private readonly marks = injectSocialSignInMarks();
   private readonly router = inject(Router);
+  private readonly unsavedChanges = inject(LtUnsavedChangesRegistry);
 
   protected readonly siteName = SITE_NAME;
   protected readonly githubUrl = SITE_REPO_URL;
@@ -79,6 +81,13 @@ export class DefaultLayout {
   }
 
   protected async signOut(): Promise<void> {
+    // Before the session ends, not on the way to the login page: afterwards "save" would be refused. The answer also
+    // counts for that navigation.
+    for (const form of this.unsavedChanges.below(this.router.routerState.snapshot.root)) {
+      if (!(await form.mayLeave())) {
+        return;
+      }
+    }
     // Keeps the login page, in this tab and every other of this browser, from signing the visitor straight back in
     // through the provider session, which outlives the app's (`auth/social-sign-in-marks.ts`).
     this.marks.markSignedOut();

@@ -3,7 +3,20 @@ import { afterNextRender, Component, computed, DestroyRef, inject, Injector, sig
 import { LtErrorTranslationService, LtToastService } from '@lenne.tech/ng-base';
 import { type LtAiPrompt, LtAiPromptsService } from '@lenne.tech/ng-base/ai';
 import { LtAuthService } from '@lenne.tech/ng-base/auth';
-import { HlmBadge, HlmButton, HlmCardImports, HlmInput, HlmSwitch, HlmTextarea, HlmTooltip, LtFormField, LtNotice, LtOverlayService, LtSelect } from '@lenne.tech/ng-base/ui';
+import {
+  HlmBadge,
+  HlmButton,
+  HlmCardImports,
+  HlmInput,
+  HlmSwitch,
+  HlmTextarea,
+  HlmTooltip,
+  injectLtUnsavedChanges,
+  LtFormField,
+  LtNotice,
+  LtOverlayService,
+  LtSelect,
+} from '@lenne.tech/ng-base/ui';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideLoaderCircle, lucidePencil, lucidePlus, lucideSave, lucideTrash, lucideX } from '@ng-icons/lucide';
 
@@ -22,6 +35,9 @@ type AiPromptTextField = 'content' | 'description' | 'icon' | 'name';
  * one click. Lists every prompt the user may see (own private ones, the tenant's shared ones), creates, edits and
  * deletes own prompts and shares them with the tenant (no admin role needed). Admins may edit and delete foreign
  * prompts too. A UI decision only: the server enforces owner-only mutations.
+ *
+ * Unsaved input is asked about before it is lost: when the page is left (`ltUnsavedChangesGuard` on the route), on
+ * signing out (`DefaultLayout`) and before another prompt is loaded into the form.
  */
 @Component({
   imports: [AiPlaceholderHint, AiPromptIcon, HlmBadge, HlmButton, HlmCardImports, HlmInput, HlmSwitch, HlmTextarea, HlmTooltip, LtFormField, LtNotice, LtSelect, NgIcon],
@@ -47,6 +63,8 @@ export class AiPromptsPage {
   /** Id of the prompt in the form; `null` for a new one. */
   protected readonly editId = signal<null | string>(null);
   protected readonly saving = signal(false);
+  private readonly unsaved = injectLtUnsavedChanges({ save: () => this.saveBeforeLeaving(), state: this.draft });
+  private runningSave: Promise<boolean> | undefined;
 
   protected readonly groups = computed(() => groupPrompts(this.prompts.prompts()));
   protected readonly errorText = computed(() => {
@@ -87,9 +105,15 @@ export class AiPromptsPage {
     this.draft.update((draft) => ({ ...draft, enabled }));
   }
 
-  protected edit(prompt: LtAiPrompt): void {
-    this.editId.set(prompt.id);
-    this.draft.set(promptToDraft(prompt));
+  protected async edit(prompt: LtAiPrompt): Promise<void> {
+    if (!(await this.unsaved.confirmLeave())) {
+      return;
+    }
+    // "Save" in the question may just have changed this very prompt: `prompt` is the row from before.
+    const current = this.prompts.prompts().find(({ id }) => id === prompt.id) ?? prompt;
+    this.editId.set(current.id);
+    this.draft.set(promptToDraft(current));
+    this.unsaved.markSaved();
     // The form is above the list: move there, so keyboard and screen reader users land in what they are editing.
     this.focusAfterRender('prompt-name');
   }
@@ -99,27 +123,47 @@ export class AiPromptsPage {
     this.focusAfterRender('prompt-name');
   }
 
-  protected async save(): Promise<void> {
+  /** Answers whether the prompt is saved. A second call while the request runs waits for the first one. */
+  protected save(): Promise<boolean> {
+    this.runningSave ??= this.store().finally(() => (this.runningSave = undefined));
+    return this.runningSave;
+  }
+
+  /** "Save" in the question. A save that was already running may have finished while the question was open. */
+  private async saveBeforeLeaving(): Promise<boolean> {
+    return !this.unsaved.isDirty() || this.save();
+  }
+
+  private async store(): Promise<boolean> {
     const draft = this.draft();
     const invalid = promptDraftError(draft);
     if (invalid) {
       this.toast.show({ color: 'error', description: invalid, title: 'Fehler' });
-      return;
+      return false;
     }
     this.saving.set(true);
     try {
       const input = promptDraftToInput(draft);
       const id = this.editId();
+      let savedId = id;
       if (id) {
         await this.prompts.update(id, input);
         this.toast.show({ color: 'success', description: 'Vorlage aktualisiert.', title: 'Erfolg' });
       } else {
-        await this.prompts.create(input);
+        savedId = (await this.prompts.create(input)).id;
         this.toast.show({ color: 'success', description: 'Vorlage angelegt.', title: 'Erfolg' });
       }
-      this.reset();
+      if (this.draft() === draft) {
+        this.reset();
+      } else if (this.editId() === id) {
+        // Typed on while the request ran: keep that input, as a change to the prompt that now exists.
+        this.editId.set(savedId);
+        this.unsaved.markSaved(draft);
+      }
+      return true;
     } catch (error) {
       this.toast.show({ color: 'error', description: this.errors.translateError(error), title: 'Fehler' });
+      return false;
     } finally {
       this.saving.set(false);
     }
@@ -152,6 +196,7 @@ export class AiPromptsPage {
   private reset(): void {
     this.editId.set(null);
     this.draft.set(emptyPromptDraft());
+    this.unsaved.markSaved();
   }
 
   private focusAfterRender(id: string): void {

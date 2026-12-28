@@ -3,7 +3,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import localeDe from '@angular/common/locales/de';
 import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
-import { provideRouter, TitleStrategy, withComponentInputBinding } from '@angular/router';
+import { provideRouter, TitleStrategy, withComponentInputBinding, withRouterConfig } from '@angular/router';
 import { provideLtNgBase } from '@lenne.tech/ng-base';
 import { provideLtBug } from '@lenne.tech/ng-base/bug/provide';
 import { ltAuthInterceptor, provideLtAuth } from '@lenne.tech/ng-base/auth/provide';
@@ -21,7 +21,8 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     { provide: LOCALE_ID, useValue: 'de' },
-    provideRouter(routes, withComponentInputBinding()),
+    // `computed`: "stay" after the back button (`ltUnsavedChangesGuard`) keeps the browser history as it was.
+    provideRouter(routes, withComponentInputBinding(), withRouterConfig({ canceledNavigationResolution: 'computed' })),
     { provide: TitleStrategy, useExisting: AppTitleStrategy },
     // Event replay keeps clicks and typing that happen before hydration (the Nuxt template needed two DOM repair
     // plugins for that).

@@ -146,7 +146,7 @@ Only the Playwright report is kept, and only on failure.
 If the job ever gets too slow to block on, shard it the way lt-monorepo's `app:test` does
 (`parallel: 2`) rather than demoting it to advisory.
 
-### The AI module (`ai-visibility.spec.ts`, `ai-settings-mcp-confirmation.spec.ts`, `ai-prompts-include-disabled.spec.ts`)
+### The AI module (`ai-visibility.spec.ts`, `ai-settings-mcp-confirmation.spec.ts`, `ai-prompts-*.spec.ts`)
 
 The app shows its AI pages only while the API runs its AI module, read from the public
 `GET /ai/status` (nest-server 12.3.1 or later): 200 `{ mcp }` while it runs, 404 while it is off.
@@ -171,6 +171,8 @@ module is off or nest-server is older.
   shows a disabled prompt depends on the API: nest-server 12.7.0 lists it, an older one ignores the
   parameter, which the spec notes as the annotation `api-before-12.7.0`. It skips without the module,
   unless the run sets `NSC__AI__ENCRYPTION_SECRET`: then it fails.
+- `ai-prompts-unsaved-changes.spec.ts` needs the module, under the same condition. It types into the prompt form and
+  leaves by a link, the back button and "Abmelden": each asks first.
 
 Both `e2e-auth` jobs (this repo's root workflow and the template's own) set both variables. The
 trigger is deliberately not `CI`: an lt-monorepo's `app:test` runs this suite with `CI=true`

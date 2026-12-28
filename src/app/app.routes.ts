@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { ltAuthGuard, ltRoleGuard, ltSystemSetupGuard } from '@lenne.tech/ng-base/auth/provide';
+import { ltUnsavedChangesGuard } from '@lenne.tech/ng-base/ui/provide';
 
 import { aiRouteGuard } from './ai/ai-route-guard';
 import { guestGuard } from './auth/guest-guard';
@@ -63,7 +64,13 @@ export const routes: Routes = [
               { path: '', loadComponent: () => import('./dashboard/dashboard-page').then((m) => m.DashboardPage), title: 'Dashboard' },
               { path: 'settings/security', loadComponent: () => import('./settings/security-page').then((m) => m.SecurityPage), title: 'Sicherheit' },
               { path: 'settings/ai', loadComponent: () => import('./settings/ai-settings-page').then((m) => m.AiSettingsPage), title: 'KI-Einstellungen' },
-              { path: 'settings/ai-prompts', loadComponent: () => import('./settings/ai-prompts-page').then((m) => m.AiPromptsPage), title: 'KI-Vorlagen' },
+              {
+                path: 'settings/ai-prompts',
+                // On the page's own route: on a parent the router skips it between the pages below.
+                canDeactivate: [ltUnsavedChangesGuard],
+                loadComponent: () => import('./settings/ai-prompts-page').then((m) => m.AiPromptsPage),
+                title: 'KI-Vorlagen',
+              },
               { path: 'ai', loadComponent: () => import('./ai/ai-page').then((m) => m.AiPage), title: 'KI-Assistent' },
               {
                 path: 'admin',
