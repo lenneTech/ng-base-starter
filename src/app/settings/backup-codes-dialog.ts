@@ -47,7 +47,13 @@ export class BackupCodesDialog {
   protected readonly fieldError = fieldError;
 
   protected async copy(): Promise<void> {
-    await navigator.clipboard.writeText(this.backupCodes().join('\n'));
+    try {
+      // The browser may refuse, and without HTTPS there is no `navigator.clipboard`.
+      await navigator.clipboard.writeText(this.backupCodes().join('\n'));
+    } catch {
+      this.toast.show({ color: 'error', description: 'Die Backup-Codes wurden nicht kopiert. Markiere sie und kopiere sie von Hand.', title: 'Fehler' });
+      return;
+    }
     this.toast.show({ color: 'success', description: 'Backup-Codes wurden in die Zwischenablage kopiert', title: 'Kopiert' });
   }
 
