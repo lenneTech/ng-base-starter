@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'v
 
 import { appUrl, resolveAppOrigin } from './app-origin';
 
-// Regression guard for the production lockout on https://crm.lenne.tech:
+// Regression guard for a production lockout:
 // `runtimeConfig.public.siteUrl` was never declared, so `config.public.siteUrl` was
 // `undefined`, and the template literal at the call site turned that into the literal
 // text "undefined/auth/reset-password". Better Auth answered 403 INVALID_REDIRECT_URL,
@@ -33,26 +33,26 @@ afterEach(() => {
 
 describe('resolveAppOrigin', () => {
   it('uses a configured absolute origin', () => {
-    expect(resolveAppOrigin('https://crm.lenne.tech')).toBe('https://crm.lenne.tech');
+    expect(resolveAppOrigin('https://crm.example.com')).toBe('https://crm.example.com');
   });
 
   it('strips a trailing slash so the path is not doubled', () => {
-    expect(resolveAppOrigin('https://crm.lenne.tech/')).toBe('https://crm.lenne.tech');
-    expect(resolveAppOrigin('https://crm.lenne.tech///')).toBe('https://crm.lenne.tech');
+    expect(resolveAppOrigin('https://crm.example.com/')).toBe('https://crm.example.com');
+    expect(resolveAppOrigin('https://crm.example.com///')).toBe('https://crm.example.com');
   });
 
   it('keeps only the origin, discarding path, query and credentials', () => {
     // These all pass a "starts with https://" shape test but would be baked verbatim
     // into every built URL. The downstream check compares origins, so it would never
     // notice the junk — the link would just silently be wrong.
-    expect(resolveAppOrigin('https://crm.lenne.tech/de')).toBe('https://crm.lenne.tech');
-    expect(resolveAppOrigin('https://crm.lenne.tech/a?b=')).toBe('https://crm.lenne.tech');
-    expect(resolveAppOrigin('https://user:pass@crm.lenne.tech')).toBe('https://crm.lenne.tech');
-    expect(resolveAppOrigin('https://crm.lenne.tech#x')).toBe('https://crm.lenne.tech');
+    expect(resolveAppOrigin('https://crm.example.com/de')).toBe('https://crm.example.com');
+    expect(resolveAppOrigin('https://crm.example.com/a?b=')).toBe('https://crm.example.com');
+    expect(resolveAppOrigin('https://user:pass@crm.example.com')).toBe('https://crm.example.com');
+    expect(resolveAppOrigin('https://crm.example.com#x')).toBe('https://crm.example.com');
   });
 
   it('normalises the host to lower case', () => {
-    expect(resolveAppOrigin('HTTPS://CRM.LENNE.TECH')).toBe('https://crm.lenne.tech');
+    expect(resolveAppOrigin('HTTPS://CRM.EXAMPLE.COM')).toBe('https://crm.example.com');
   });
 
   it('falls back to the window origin when nothing is configured', () => {
@@ -76,8 +76,8 @@ describe('resolveAppOrigin', () => {
     // guard has to hold on its own.
     expect(resolveAppOrigin(null)).toBe(WINDOW_ORIGIN);
     expect(resolveAppOrigin(42)).toBe(WINDOW_ORIGIN);
-    expect(resolveAppOrigin({ url: 'https://crm.lenne.tech' })).toBe(WINDOW_ORIGIN);
-    expect(resolveAppOrigin(['https://crm.lenne.tech'])).toBe(WINDOW_ORIGIN);
+    expect(resolveAppOrigin({ url: 'https://crm.example.com' })).toBe(WINDOW_ORIGIN);
+    expect(resolveAppOrigin(['https://crm.example.com'])).toBe(WINDOW_ORIGIN);
     expect(resolveAppOrigin(true)).toBe(WINDOW_ORIGIN);
   });
 
@@ -89,30 +89,30 @@ describe('resolveAppOrigin', () => {
   });
 
   it('rejects a value that is not an absolute http(s) URL', () => {
-    expect(resolveAppOrigin('crm.lenne.tech')).toBe(WINDOW_ORIGIN);
+    expect(resolveAppOrigin('crm.example.com')).toBe(WINDOW_ORIGIN);
     expect(resolveAppOrigin('/auth')).toBe(WINDOW_ORIGIN);
-    expect(resolveAppOrigin('//crm.lenne.tech')).toBe(WINDOW_ORIGIN);
+    expect(resolveAppOrigin('//crm.example.com')).toBe(WINDOW_ORIGIN);
     expect(resolveAppOrigin('not a url at all')).toBe(WINDOW_ORIGIN);
   });
 
   it('rejects non-http(s) schemes', () => {
     expect(resolveAppOrigin('javascript:alert(1)')).toBe(WINDOW_ORIGIN);
     expect(resolveAppOrigin('data:text/html,x')).toBe(WINDOW_ORIGIN);
-    expect(resolveAppOrigin('ftp://crm.lenne.tech')).toBe(WINDOW_ORIGIN);
+    expect(resolveAppOrigin('ftp://crm.example.com')).toBe(WINDOW_ORIGIN);
   });
 
   it('rejects a value containing interior control characters', () => {
     // A tab or newline is stripped by the URL parser before it resolves, so a value
     // that looks harmless in an editor can change meaning. Same rule the sibling
     // `safeRedirectTarget` applies — the two must not diverge.
-    expect(resolveAppOrigin('https://crm.lenne\t.tech')).toBe(WINDOW_ORIGIN);
-    expect(resolveAppOrigin('https://crm\n.lenne.tech')).toBe(WINDOW_ORIGIN);
+    expect(resolveAppOrigin('https://crm.example\t.com')).toBe(WINDOW_ORIGIN);
+    expect(resolveAppOrigin('https://crm\n.example.com')).toBe(WINDOW_ORIGIN);
   });
 
   it('tolerates surrounding whitespace, which a .env value routinely carries', () => {
     // Trimmed before the control-character check runs, so a trailing newline from a
     // shell export or an editor is not treated as an attack.
-    expect(resolveAppOrigin('  https://crm.lenne.tech\n')).toBe('https://crm.lenne.tech');
+    expect(resolveAppOrigin('  https://crm.example.com\n')).toBe('https://crm.example.com');
   });
 
   it('accepts http only for loopback hosts, so local dev keeps working', () => {
@@ -124,7 +124,7 @@ describe('resolveAppOrigin', () => {
   });
 
   it('rejects plain http for a public host — reset links must not travel in clear text', () => {
-    expect(resolveAppOrigin('http://crm.lenne.tech')).toBe(WINDOW_ORIGIN);
+    expect(resolveAppOrigin('http://crm.example.com')).toBe(WINDOW_ORIGIN);
   });
 
   it('warns when it falls back, so a misconfiguration leaves a trace', () => {
@@ -134,14 +134,14 @@ describe('resolveAppOrigin', () => {
   });
 
   it('does not warn when a usable origin is configured', () => {
-    resolveAppOrigin('https://crm.lenne.tech');
+    resolveAppOrigin('https://crm.example.com');
     expect(warnSpy).not.toHaveBeenCalled();
   });
 });
 
 describe('appUrl', () => {
   it('builds an absolute reset URL from a configured origin', () => {
-    expect(appUrl('/auth/reset-password', 'https://crm.lenne.tech')).toBe('https://crm.lenne.tech/auth/reset-password');
+    expect(appUrl('/auth/reset-password', 'https://crm.example.com')).toBe('https://crm.example.com/auth/reset-password');
   });
 
   it('never emits the "undefined/..." URL that caused the lockout', () => {
@@ -151,12 +151,12 @@ describe('appUrl', () => {
   });
 
   it('rejects a path that is not a single-slash absolute path', () => {
-    // Without the leading slash the result would be `https://crm.lenne.techauth/x`.
-    expect(() => appUrl('auth/reset-password', 'https://crm.lenne.tech')).toThrow(/absolute path/);
+    // Without the leading slash the result would be `https://crm.example.comauth/x`.
+    expect(() => appUrl('auth/reset-password', 'https://crm.example.com')).toThrow(/absolute path/);
     // Protocol-relative and the backslash variant both resolve to another origin.
-    expect(() => appUrl('//evil.com', 'https://crm.lenne.tech')).toThrow(/absolute path/);
-    expect(() => appUrl('/\\evil.com', 'https://crm.lenne.tech')).toThrow(/absolute path/);
-    expect(() => appUrl('/a\tb', 'https://crm.lenne.tech')).toThrow(/absolute path/);
+    expect(() => appUrl('//evil.com', 'https://crm.example.com')).toThrow(/absolute path/);
+    expect(() => appUrl('/\\evil.com', 'https://crm.example.com')).toThrow(/absolute path/);
+    expect(() => appUrl('/a\tb', 'https://crm.example.com')).toThrow(/absolute path/);
   });
 
   it('throws instead of returning a relative URL when no origin can be resolved', () => {
@@ -174,7 +174,7 @@ describe('appUrl', () => {
   it('still works server-side when an origin is configured', () => {
     vi.stubGlobal('window', undefined);
     try {
-      expect(appUrl('/auth/reset-password', 'https://crm.lenne.tech')).toBe('https://crm.lenne.tech/auth/reset-password');
+      expect(appUrl('/auth/reset-password', 'https://crm.example.com')).toBe('https://crm.example.com/auth/reset-password');
     } finally {
       vi.unstubAllGlobals();
     }
