@@ -3,6 +3,27 @@
 All notable changes to this project are documented in this file. The 14.x line (Angular 14, `@nguniversal`, Bootstrap) ends
 with version 14.34.0 at commit `7b85967` (last tag `v14.0.1`); its history stays in Git.
 
+### [22.3.4](https://github.com/lenneTech/ng-base-starter/compare/v22.3.3...v22.3.4) (2026-12-28)
+
+### Highlights for adopters
+
+- **Compressed answers from the server:** nothing compressed the app's answers before. JavaScript, CSS and SVG now go out as Brotli or gzip copies written by the build, public HTML is compressed per request: the start page's HTML, JS and CSS go from 1175 to 258 KB. Pages with a session, a token in the link or below `/app`, `/auth` and `/admin` stay uncompressed on purpose (BREACH). An app generated earlier takes over the files named in the guide: [22.3.4-text-compression.md](migration-guides/22.3.4-text-compression.md).
+- **`/llms.txt` and `/.well-known/ard.json`** describe the public pages to AI assistants, in production only. The sitemap uses the same list, `PUBLIC_PAGES`; a project that extended `SITEMAP_PATHS` moves its paths there (same guide).
+- **Images in the size a page shows them** (`@lenne.tech/ng-base` 22.3.4): `LtFileService.getImageUrl()` and `getImageSrcset()` point at the smaller WebP versions nest-server 12.24.1 creates with `file.imageVariants`. Apps take the library over as is with `"@lenne.tech/ng-base": "22.3.4"` and `pnpm install`.
+- **Dependencies** stay as they are. Held on purpose: better-auth and `@better-auth/passkey` 1.7.31 (in step with nest-server-starter 12.24.1), Playwright 1.65.2 (lt-monorepo's CI image is pinned to it), mongodb 7 (nest-server asks for `<8`), TypeScript 6.0.3 (Angular 22.3 requires `>=6.0 <6.1`).
+
+### Features
+
+- **server:** compressed answers, llms.txt and ard.json ([ae3ce89](https://github.com/lenneTech/ng-base-starter/commit/ae3ce892fae511d6155a05cc43b20a5510a1ad03))
+
+### CI/CD
+
+- pin third-party actions, create the GitHub release with gh ([2ad7bb6](https://github.com/lenneTech/ng-base-starter/commit/2ad7bb6c145c7c8deaa96a5c5e1e1aa19e156a77))
+
+### Build System
+
+- **deps:** pin @lenne.tech/ng-base 22.3.4 ([b5d4993](https://github.com/lenneTech/ng-base-starter/commit/b5d4993c998a16a2ed1eb94f236f41791d96f0ba))
+
 ### [22.3.3](https://github.com/lenneTech/ng-base-starter/compare/v22.3.2...v22.3.3) (2026-12-25)
 
 ### Highlights for adopters
