@@ -7,7 +7,7 @@
   <!-- Connection selection -->
   <section hlmCard aria-labelledby="ai-connection-title">
     <div hlmCardHeader class="flex flex-row items-center gap-3">
-      <ng-icon name="lucidePlug" size="1.5rem" class="text-primary" aria-hidden="true" />
+      <ng-icon name="lucidePlug" size="1.5rem" class="shrink-0 text-primary" aria-hidden="true" />
       <div>
         <h2 id="ai-connection-title" hlmCardTitle tabindex="-1" class="outline-none">KI-Verbindung</h2>
         <p hlmCardDescription>Deine Standard-Verbindung für Anfragen</p>
@@ -26,9 +26,9 @@
             <li class="flex items-center justify-between py-2">
               <div class="flex items-center gap-3">
                 @if (active) {
-                  <ng-icon name="lucideCircleCheck" size="1.25rem" class="text-primary" aria-hidden="true" />
+                  <ng-icon name="lucideCircleCheck" size="1.25rem" class="shrink-0 text-primary" aria-hidden="true" />
                 } @else {
-                  <ng-icon name="lucideCircle" size="1.25rem" class="text-muted-foreground" aria-hidden="true" />
+                  <ng-icon name="lucideCircle" size="1.25rem" class="shrink-0 text-muted-foreground" aria-hidden="true" />
                 }
                 <div>
                   <p class="font-medium" [id]="'ai-connection-' + $index">{{ connection.name || connection.id }}</p>
@@ -66,7 +66,7 @@
   @if (status.mcp()) {
     <section hlmCard aria-labelledby="ai-mcp-title">
       <div hlmCardHeader class="flex flex-row items-center gap-3">
-        <ng-icon name="lucideShieldCheck" size="1.5rem" class="text-primary" aria-hidden="true" />
+        <ng-icon name="lucideShieldCheck" size="1.5rem" class="shrink-0 text-primary" aria-hidden="true" />
         <div>
           <h2 id="ai-mcp-title" hlmCardTitle>MCP-Rückfrage</h2>
           <p hlmCardDescription>Für KI-Clients wie Claude Desktop oder Claude Code, die über MCP in deinem Namen arbeiten</p>
@@ -111,7 +111,7 @@
   <!-- Usage -->
   <section hlmCard aria-labelledby="ai-usage-title">
     <div hlmCardHeader class="flex flex-row items-center gap-3">
-      <ng-icon name="lucideGauge" size="1.5rem" class="text-primary" aria-hidden="true" />
+      <ng-icon name="lucideGauge" size="1.5rem" class="shrink-0 text-primary" aria-hidden="true" />
       <div>
         <h2 id="ai-usage-title" hlmCardTitle>Verbrauch</h2>
         <p hlmCardDescription>Dein Token-Kontingent im aktuellen Zeitraum</p>

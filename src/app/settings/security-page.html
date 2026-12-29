@@ -18,7 +18,7 @@
   @if (twoFactorAvailable()) {
     <section hlmCard aria-labelledby="two-factor-title">
       <div hlmCardHeader class="flex flex-row items-center gap-3">
-        <ng-icon name="lucideShieldCheck" size="1.5rem" class="text-primary" aria-hidden="true" />
+        <ng-icon name="lucideShieldCheck" size="1.5rem" class="shrink-0 text-primary" aria-hidden="true" />
         <div>
           <h2 #twoFactorTitle id="two-factor-title" tabindex="-1" hlmCardTitle class="outline-none">Zwei-Faktor-Authentifizierung</h2>
           <p hlmCardDescription>Zusätzliche Sicherheit für dein Konto</p>
@@ -120,7 +120,7 @@
   @if (passkeyAvailable()) {
     <section hlmCard aria-labelledby="passkeys-title">
       <div hlmCardHeader class="flex flex-row items-center gap-3">
-        <ng-icon name="lucideFingerprint" size="1.5rem" class="text-primary" aria-hidden="true" />
+        <ng-icon name="lucideFingerprint" size="1.5rem" class="shrink-0 text-primary" aria-hidden="true" />
         <div>
           <h2 id="passkeys-title" hlmCardTitle>Passkeys</h2>
           <p hlmCardDescription>Passwortlose Anmeldung mit biometrischen Daten</p>
@@ -132,7 +132,7 @@
             @for (passkey of passkeys(); track passkey.id) {
               <li class="flex items-center justify-between py-3">
                 <div class="flex items-center gap-3">
-                  <ng-icon name="lucideKeyRound" size="1.25rem" class="text-muted-foreground" aria-hidden="true" />
+                  <ng-icon name="lucideKeyRound" size="1.25rem" class="shrink-0 text-muted-foreground" aria-hidden="true" />
                   <div>
                     <p class="font-medium">{{ passkey.name || 'Unbenannter Passkey' }}</p>
                     @if (passkey.createdAt) {
