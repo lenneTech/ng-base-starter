@@ -3,6 +3,21 @@
 All notable changes to this project are documented in this file. The 14.x line (Angular 14, `@nguniversal`, Bootstrap) ends
 with version 14.34.0 at commit `7b85967` (last tag `v14.0.1`); its history stays in Git.
 
+### [22.3.7](https://github.com/lenneTech/ng-base-starter/compare/v22.3.6...v22.3.7) (2026-12-29)
+
+### Highlights for adopters
+
+- **Text colour classes on icons take effect** (`@lenne.tech/ng-base` 22.3.7). `<ng-icon class="text-destructive">` kept the colour of the surrounding text. Apps take the library over as is with `"@lenne.tech/ng-base": "22.3.7"` and `pnpm install`; look once at icons that carry a colour class, because they may show it for the first time.
+- **The verify-email page recognises the expired link of an address change.** It reported "E-Mail gesendet" although the API sends no mail for such a link. Now it asks to start the change again. Concerns only apps whose API switches on Better Auth's `user.changeEmail` and runs nest-server 12.24.6 or newer; an app generated earlier takes over the files named in the guide: [22.3.7-verify-email-address-change.md](migration-guides/22.3.7-verify-email-address-change.md).
+
+### Bug Fixes
+
+- **auth:** say when a verification link belongs to an address change ([e35b3db](https://github.com/lenneTech/ng-base-starter/commit/e35b3db9568bb3579f72afbc7726a04a74c45723))
+
+### Build System
+
+- **deps:** pin @lenne.tech/ng-base 22.3.7 ([474243a](https://github.com/lenneTech/ng-base-starter/commit/474243a4656a4e2d55954fe13056773c19d620ff))
+
 ### [22.3.6](https://github.com/lenneTech/ng-base-starter/compare/v22.3.5...v22.3.6) (2026-12-29)
 
 ### Highlights for adopters
