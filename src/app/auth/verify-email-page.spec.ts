@@ -214,7 +214,7 @@ describe('verify-email against nest-server 12.6.0+ (the API takes the token)', (
 
   it('keeps the refused token in the history entry, and a reload offers the new mail without asking again', async () => {
     const first = await renderPage({ features: BY_TOKEN, query: { token: SEALED }, verify: REFUSED });
-    expect(first.memory()).toEqual({ deadToken: SEALED, email: '', verified: false });
+    expect(first.memory()).toEqual({ deadToken: SEALED, email: '', emailChange: false, verified: false });
     const state = window.history.state as Record<string, unknown>;
 
     const reloaded = await renderPage({ features: BY_TOKEN, state });
@@ -241,6 +241,38 @@ describe('verify-email against nest-server 12.6.0+ (the API takes the token)', (
     expect(page.query()).toEqual({});
     expect(JSON.stringify(window.history.state)).not.toContain('max@test.com');
     expect(page.form()).not.toBeNull();
+  });
+
+  it('says that the link belongs to an address change instead of reporting a mail, and offers none, after a reload neither', async () => {
+    // nest-server 12.24.6+: no mail goes out for such a link. The address is known here, and still must not get one.
+    const page = await renderPage({
+      features: BY_TOKEN,
+      query: { email: 'max@test.com', token: SEALED },
+      resend: () => ({ email: 'm***@test.com', reason: 'EMAIL_CHANGE', success: true }),
+      verify: REFUSED,
+    });
+
+    await page.clickResend();
+
+    const expectEmailChange = (shown: typeof page) => {
+      expect(shown.text()).toContain('Dieser Link gehört zu einer Adressänderung. Bitte starte die Änderung in deinem Profil neu.');
+      expect(shown.text()).not.toContain('m***@test.com');
+      expect(shown.button('Neue E-Mail senden')).toBeUndefined();
+      expect(shown.button('Bestätigungs-E-Mail erneut senden')).toBeUndefined();
+      expect(shown.form()).toBeNull();
+      expect(shown.sendVerificationEmail).not.toHaveBeenCalled();
+    };
+    expectEmailChange(page);
+    expect(page.toasts).toEqual([
+      { color: 'error', description: 'Dieser Link gehört zu einer Adressänderung. Bitte starte die Änderung in deinem Profil neu.', title: 'Keine E-Mail gesendet' },
+    ]);
+    // The pressed button is gone: the focus goes to the heading above the message.
+    expect(document.activeElement?.textContent).toBe('Verifizierung fehlgeschlagen');
+    expect(page.memory()).toMatchObject({ deadToken: '', emailChange: true });
+
+    const reloaded = await renderPage({ features: BY_TOKEN, state: window.history.state as Record<string, unknown> });
+    expectEmailChange(reloaded);
+    expect(reloaded.toasts).toEqual([]);
   });
 
   it('shows only the address the API masked, never one read from the token', async () => {
@@ -303,7 +335,7 @@ describe('verify-email against nest-server 12.6.0+ (the API takes the token)', (
     const page = await renderPage({ features: BY_TOKEN, query: { token: SEALED } });
 
     expect(page.text()).toContain('E-Mail bestätigt');
-    expect(page.memory()).toEqual({ deadToken: '', email: '', verified: true });
+    expect(page.memory()).toEqual({ deadToken: '', email: '', emailChange: false, verified: true });
   });
 });
 
@@ -317,7 +349,7 @@ describe('verify-email against a server before 12.6.0 (no resend by token)', () 
     const page = await renderPage({ query: { email: 'max@test.com', token: linkToken }, verify: REFUSED });
 
     expect(page.query()).toEqual({});
-    expect(page.memory()).toEqual({ deadToken: '', email: 'max@test.com', verified: false });
+    expect(page.memory()).toEqual({ deadToken: '', email: 'max@test.com', emailChange: false, verified: false });
     expect(page.form()).toBeNull();
     await page.clickResend();
 

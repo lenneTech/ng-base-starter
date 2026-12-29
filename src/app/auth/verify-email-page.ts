@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, type ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { form, FormField, FormRoot, validateStandardSchema } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LT_FETCH, LT_RUNTIME_CONFIG, LtApiUrlService, LtErrorTranslationService, LtToastService } from '@lenne.tech/ng-base';
@@ -16,6 +16,8 @@ import { recallVerifyEmail, verifyEmailState } from './verify-email-memory';
 
 /** Covers "never existed" and "expired" alike: Better Auth answers both the same way. */
 const LINK_DEAD_MESSAGE = 'Dieser Link ist nicht (mehr) gültig. Bitte fordere einen neuen an.';
+/** Only starting the change again helps: a plain verification mail would confirm the address the user is leaving. */
+const EMAIL_CHANGE_MESSAGE = 'Dieser Link gehört zu einer Adressänderung. Bitte starte die Änderung in deinem Profil neu.';
 const SEND_FAILED_MESSAGE = 'Die E-Mail konnte nicht gesendet werden. Bitte versuche es später erneut.';
 
 /**
@@ -33,6 +35,8 @@ function isSealed(value: string): boolean {
  *   the outcome. The token is verified WITHOUT `callbackURL` (with one the endpoint answers 302, not JSON).
  * - "Send a new e-mail" goes by the refused link's token when the API takes it (nest-server 12.6.0+,
  *   `features.resendVerificationByToken`), to the address login or sign-up handed over, or to one the visitor types.
+ * - The link of an address change gets no new mail (nest-server 12.24.6+ answers `reason: 'EMAIL_CHANGE'`): the page
+ *   says so and offers none, after a reload neither.
  * - The resend cooldown comes from `GET /iam/features`; `?redirect=` survives the detour back to the login.
  */
 @Component({
@@ -46,6 +50,7 @@ export class VerifyEmailPage {
   private readonly auth = inject(LtAuthService);
   private readonly errors = inject(LtErrorTranslationService);
   private readonly fetch = inject(LT_FETCH);
+  private readonly injector = inject(Injector);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly runtimeConfig = inject(LT_RUNTIME_CONFIG);
@@ -65,6 +70,9 @@ export class VerifyEmailPage {
   private readonly resendByToken = signal(false);
   /** The token of the link the server refused; it confirms nothing, but asks for a new mail. */
   private readonly deadToken = signal('');
+  /** The refused link belongs to an address change, for which the API sends no mail. */
+  protected readonly emailChange = signal(false);
+  private readonly errorHeading = viewChild<ElementRef<HTMLElement>>('errorHeading');
   /** The address the new mail went to, as the server masked it (`k***@example.com`). */
   protected readonly maskedEmail = signal('');
   /**
@@ -115,6 +123,9 @@ export class VerifyEmailPage {
       await this.verifyToken(this.token());
     } else if (remembered.verified) {
       this.verified.set(true);
+    } else if (remembered.emailChange) {
+      this.emailChange.set(true);
+      this.verifyError.set(EMAIL_CHANGE_MESSAGE);
     } else if (remembered.deadToken) {
       // A reload after a refused link: offer the new mail again without asking about the token a second time.
       this.deadToken.set(remembered.deadToken);
@@ -181,10 +192,20 @@ export class VerifyEmailPage {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
       });
-      const answer = (await response.json().catch(() => null)) as { email?: null | string; message?: unknown } | null;
+      const answer = (await response.json().catch(() => null)) as { email?: null | string; message?: unknown; reason?: unknown } | null;
       if (!response.ok) {
         // A refusal carries its message (429 LTNS_0020: too many requests for this link); a transport failure does not.
         this.toast.show({ color: 'error', description: typeof answer?.message === 'string' ? this.errors.translateError(answer.message) : SEND_FAILED_MESSAGE, title: 'Fehler' });
+        return;
+      }
+      if (answer?.reason === 'EMAIL_CHANGE') {
+        this.emailChange.set(true);
+        this.verifyError.set(EMAIL_CHANGE_MESSAGE);
+        this.deadToken.set('');
+        this.rememberPage();
+        this.toast.show({ color: 'error', description: EMAIL_CHANGE_MESSAGE, title: 'Keine E-Mail gesendet' });
+        // The pressed button is gone.
+        afterNextRender(() => this.errorHeading()?.nativeElement.focus(), { injector: this.injector });
         return;
       }
       if (!answer?.email) {
@@ -244,6 +265,9 @@ export class VerifyEmailPage {
   /** Notes what a reload needs: the address, an accepted link's outcome, and a refused link's token (sealed ones only). */
   private rememberPage(): void {
     const keptToken = isSealed(this.deadToken()) ? this.deadToken() : '';
-    window.history.replaceState({ ...(window.history.state as object), ...verifyEmailState(this.email(), { deadToken: keptToken, verified: this.verified() }) }, '');
+    window.history.replaceState(
+      { ...(window.history.state as object), ...verifyEmailState(this.email(), { deadToken: keptToken, emailChange: this.emailChange(), verified: this.verified() }) },
+      '',
+    );
   }
 }

@@ -24,21 +24,28 @@ export type VerifyEmailMemory = {
    */
   deadToken: string;
   email: string;
+  /** Set once the server said the link belongs to an address change: no mail goes out for it, after a reload neither. */
+  emailChange: boolean;
   /** Set once the link was accepted, so a reload shows the confirmation rather than the waiting page. */
   verified: boolean;
 };
 
 /** The history state that hands the address, and the outcome, to `/auth/verify-email`. */
 export function verifyEmailState(email: string, outcome: Partial<Omit<VerifyEmailMemory, 'email'>> = {}): Record<string, VerifyEmailMemory> {
-  return { [VERIFY_EMAIL_STATE_KEY]: { deadToken: outcome.deadToken ?? '', email, verified: outcome.verified ?? false } };
+  return { [VERIFY_EMAIL_STATE_KEY]: { deadToken: outcome.deadToken ?? '', email, emailChange: outcome.emailChange ?? false, verified: outcome.verified ?? false } };
 }
 
 /** What a history state remembers for the page, whatever else it holds. */
 export function recallVerifyEmail(state: unknown): VerifyEmailMemory {
   const entry = state !== null && typeof state === 'object' ? (state as Record<string, unknown>)[VERIFY_EMAIL_STATE_KEY] : undefined;
   if (entry === null || typeof entry !== 'object') {
-    return { deadToken: '', email: '', verified: false };
+    return { deadToken: '', email: '', emailChange: false, verified: false };
   }
-  const { deadToken, email, verified } = entry as Record<string, unknown>;
-  return { deadToken: typeof deadToken === 'string' ? deadToken : '', email: typeof email === 'string' ? email : '', verified: verified === true };
+  const { deadToken, email, emailChange, verified } = entry as Record<string, unknown>;
+  return {
+    deadToken: typeof deadToken === 'string' ? deadToken : '',
+    email: typeof email === 'string' ? email : '',
+    emailChange: emailChange === true,
+    verified: verified === true,
+  };
 }
