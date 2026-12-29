@@ -83,10 +83,8 @@ export class DefaultLayout {
   protected async signOut(): Promise<void> {
     // Before the session ends, not on the way to the login page: afterwards "save" would be refused. The answer also
     // counts for that navigation.
-    for (const form of this.unsavedChanges.below(this.router.routerState.snapshot.root)) {
-      if (!(await form.mayLeave())) {
-        return;
-      }
+    if (!(await this.unsavedChanges.confirmLeave())) {
+      return;
     }
     // Keeps the login page, in this tab and every other of this browser, from signing the visitor straight back in
     // through the provider session, which outlives the app's (`auth/social-sign-in-marks.ts`).
