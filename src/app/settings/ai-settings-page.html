@@ -23,14 +23,14 @@
         <ul>
           @for (connection of connections.connections(); track connection.id) {
             @let active = connection.id === connections.selected()?.id;
-            <li class="flex items-center justify-between py-2">
+            <li class="flex items-center justify-between gap-3 py-2">
               <div class="flex items-center gap-3">
                 @if (active) {
                   <ng-icon name="lucideCircleCheck" size="1.25rem" class="shrink-0 text-primary" aria-hidden="true" />
                 } @else {
                   <ng-icon name="lucideCircle" size="1.25rem" class="shrink-0 text-muted-foreground" aria-hidden="true" />
                 }
-                <div>
+                <div class="wrap-anywhere">
                   <p class="font-medium" [id]="'ai-connection-' + $index">{{ connection.name || connection.id }}</p>
                   <p class="text-xs text-muted-foreground">
                     {{ connection.model }}
