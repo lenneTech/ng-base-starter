@@ -3,6 +3,21 @@
 All notable changes to this project are documented in this file. The 14.x line (Angular 14, `@nguniversal`, Bootstrap) ends
 with version 14.34.0 at commit `7b85967` (last tag `v14.0.1`); its history stays in Git.
 
+### [22.3.6](https://github.com/lenneTech/ng-base-starter/compare/v22.3.5...v22.3.6) (2026-12-29)
+
+### Highlights for adopters
+
+- **The AI prompt form asks before unsaved input is lost.** A link, the back button, "Abmelden" or the pencil of another prompt threw away what was typed. Now the user can stay, discard or save, and signing out asks while "save" still works. An app generated earlier takes over the files named in the guide, and an E2E test of its own that leaves the page with text in the form has to answer the question: [22.3.6-unsaved-changes.md](migration-guides/22.3.6-unsaved-changes.md).
+- **`LtUnsavedChangesRegistry.confirmLeave()`** (`@lenne.tech/ng-base` 22.3.6) asks for every open form before signing out. Apps take the library over as is with `"@lenne.tech/ng-base": "22.3.6"` and `pnpm install`.
+
+### Features
+
+- **settings:** ask before unsaved input in the AI prompt form is lost ([e31c38e](https://github.com/lenneTech/ng-base-starter/commit/e31c38ed72294821fed13fe4570cd1a5eee33133))
+
+### Build System
+
+- **deps:** pin @lenne.tech/ng-base 22.3.6 ([38f0d38](https://github.com/lenneTech/ng-base-starter/commit/38f0d3843a7af82d69f5a8c288b21dbcec65f233))
+
 ### [22.3.5](https://github.com/lenneTech/ng-base-starter/compare/v22.3.4...v22.3.5) (2026-12-28)
 
 ### Highlights for adopters
