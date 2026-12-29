@@ -45,8 +45,8 @@ importers:
         specifier: 1.7.32
         version: 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-auth@1.7.32(mongodb@7.10.0)(vitest@5.1.2))(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)
       '@lenne.tech/ng-base':
-        specifier: 22.3.6
-        version: 22.3.6(9f86959ddd0359a4d4f73e9f7108e734)
+        specifier: 22.3.7
+        version: 22.3.7(9f86959ddd0359a4d4f73e9f7108e734)
       '@ng-icons/core':
         specifier: 36.2.1
         version: 36.2.1(@angular-devkit/schematics@22.3.2(chokidar@6.0.0))(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@schematics/angular@22.3.2(chokidar@6.0.0))(rxjs@7.8.2)
@@ -1027,8 +1027,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@lenne.tech/ng-base@22.3.6':
-    resolution: {integrity: sha512-F1FdcJ/loo9BWLJEt22YOS/5qU/GUj4nYjOijh1WBkZsJrgMLDd+BWqEJhzZd+9E7fFt3pJoFX3WSoVUDTjYuA==}
+  '@lenne.tech/ng-base@22.3.7':
+    resolution: {integrity: sha512-+kHi2U7Lld4Oditatoc0GB9Mq0Jrmw2PapOCwCzWNbQ1Z1I7krVahGD5zoLVt/KGEe9oEx3WZLgKC+D4UBGH2w==}
     peerDependencies:
       '@angular/cdk': ^22.2.0
       '@angular/common': ^22.2.0
@@ -5371,7 +5371,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@lenne.tech/ng-base@22.3.6(9f86959ddd0359a4d4f73e9f7108e734)':
+  '@lenne.tech/ng-base@22.3.7(9f86959ddd0359a4d4f73e9f7108e734)':
     dependencies:
       '@angular/cdk': 22.3.5(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/forms@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@angular/common': 22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2)
